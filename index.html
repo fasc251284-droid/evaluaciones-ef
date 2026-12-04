@@ -4892,7 +4892,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 356 },
 };
-const VERSION_APP = "v261";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v262";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "a4");
 
@@ -7878,9 +7878,10 @@ ${nomina.join("\n")}` : ""}`;
    una o dos fotos, sus dos acercamientos. En Gemini 3 y posteriores cada imagen
    va con la resolución más alta, que es la que mejor lee letra a mano. */
 const sinResolucion = new Set();
+const sinPensar = new Set();
 function partesLectura(texto, fotos, modelo) {
   const alta = /^gemini-([3-9]|\d{2})/.test(modelo) && !sinResolucion.has(modelo);
-  const img = (data) => Object.assign({ inline_data: { mime_type: "image/jpeg", data } }, alta ? { media_resolution: { level: "MEDIA_RESOLUTION_ULTRA_HIGH" } } : {});
+  const img = (data) => Object.assign({ inline_data: { mime_type: "image/jpeg", data } }, alta ? { media_resolution: { level: "MEDIA_RESOLUTION_HIGH" } } : {});
   const partes = [{ text: texto }];
   const conAcercamientos = fotos.length <= 2;
   fotos.forEach((f, i) => {
@@ -7895,8 +7896,10 @@ function partesLectura(texto, fotos, modelo) {
 }
 async function leerConGemini(texto, fotos) {
   const clave = claveGemini();
+  /* En Gemini 3 o posterior se le pide pensar poco: leer una tabla no lo necesita y responde mucho más rápido. */
   const cuerpoPara = (m) => JSON.stringify({ contents: [{ role: "user", parts: partesLectura(texto, fotos, m) }],
-    generationConfig: { responseMimeType: "application/json" } });
+    generationConfig: Object.assign({ responseMimeType: "application/json" },
+      /^gemini-([3-9]|\d{2})/.test(m) && !sinPensar.has(m) ? { thinkingConfig: { thinkingLevel: "low" } } : {}) });
   let ultimo = "";
   const todos = await modelosGemini(clave, "evalef:modelos");
   /* Un modelo que respondió "sin cupo" se deja de lado unas horas, para no gastar un intento cada vez. */
@@ -7932,6 +7935,9 @@ async function leerConGemini(texto, fotos) {
     let msg = ""; try { msg = ((await r.json()).error || {}).message || ""; } catch {}
     if ((r.status === 400 && /api key/i.test(msg)) || r.status === 401) throw new Error("La clave de Gemini no funcionó. Revisa que esté completa o crea una nueva, y cámbiala abajo.");
     if (r.status === 403) throw new Error("La clave no tiene permiso. Crea una nueva en aistudio.google.com/apikey.");
+    if (r.status === 400 && /thinking/i.test(msg) && !sinPensar.has(m)) {
+      sinPensar.add(m); probados.delete(m); cola.unshift(m); continue;
+    }
     if (r.status === 400 && /media_resolution|mediaResolution|Unknown name/i.test(msg) && !sinResolucion.has(m)) {
       sinResolucion.add(m); probados.delete(m); cola.unshift(m); continue;
     }
