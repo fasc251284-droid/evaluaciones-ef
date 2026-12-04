@@ -4892,7 +4892,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 356 },
 };
-const VERSION_APP = "v260";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v261";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "a4");
 
@@ -6260,7 +6260,8 @@ function vistaApp() {
         </div>` : ""}
       </div>
       <div class="estado" id="estado"></div>
-      ${S.sesion ? `<button class="btn-salir" data-accion="salir">Salir</button>` : ""}
+      ${S.sesion ? `<button class="btn-salir" data-accion="cambiar-clave" aria-label="Cambiar contraseña" title="Cambiar contraseña">🔑</button>
+      <button class="btn-salir" data-accion="salir">Salir</button>` : ""}
     </div>
   </header>
   <div class="envoltura">
@@ -8462,7 +8463,11 @@ document.addEventListener("click", async (evt) => {
       <div class="fila" style="margin-top:12px"><button class="btn btn-lleno" data-accion="cerrar-modal">Entendido</button></div>`);
     return;
   }
+  /* Con la sesión abierta se cambia la contraseña sin pasar por el correo
+     (Hotmail a veces abre el enlace antes que uno y lo deja vencido). */
+  if (a === "cambiar-clave") { pedirClaveNueva(); return; }
   if (a === "guardar-clave") {
+    const yaDentro = !!S.sesion;
     const c1 = $("#clave-nueva").value, c2 = $("#clave-nueva-2").value;
     const aviso = $("#aviso-clave");
     if (c1.length < 6) { aviso.textContent = "Muy corta: usa al menos 6 caracteres."; return; }
@@ -8473,6 +8478,12 @@ document.addEventListener("click", async (evt) => {
       aviso.textContent = error.esDeRed
         ? `No se pudo guardar: ${error.message}`
         : "No se pudo guardar. El enlace puede haber vencido: pide uno nuevo.";
+      return;
+    }
+    if (yaDentro) {
+      abrirModal(`<h3>Contraseña cambiada</h3>
+        <p class="sub" style="margin:6px 0 0">Desde ahora entras con la contraseña nueva aquí y en Notas JP2, en todos tus equipos.</p>
+        <div class="fila" style="margin-top:12px"><button class="btn btn-lleno" data-accion="cerrar-modal">Entendido</button></div>`);
       return;
     }
     cerrarModal();
