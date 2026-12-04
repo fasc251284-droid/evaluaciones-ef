@@ -4890,7 +4890,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 356 },
 };
-const VERSION_APP = "v257";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v258";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "a4");
 
@@ -7604,9 +7604,10 @@ async function modelosGemini(clave, guardarEn) {
       const ver = (n) => { const m = n.match(/^gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
       lista = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
         .map((m) => String(m.name || "").replace(/^models\//, ""))
-        .filter((n) => /^gemini-[\d.]+-flash/.test(n) && !/(lite|image|tts|audio|live|embed|thinking|exp|8b|computer|robotics)/.test(n))
-        .sort((a, b) => ver(b) - ver(a) || (/preview/.test(a) - /preview/.test(b)) || a.length - b.length)
-        .slice(0, 4);
+        .filter((n) => /^gemini-[\d.]+-(pro|flash)/.test(n) && !/(lite|image|tts|audio|live|embed|thinking|exp|8b|computer|robotics|customtools)/.test(n))
+        /* Pro primero (lee mejor la letra a mano); si no tiene cupo gratis, sigue con Flash. */
+        .sort((a, b) => (/-pro/.test(b) - /-pro/.test(a)) || ver(b) - ver(a) || (/preview/.test(a) - /preview/.test(b)) || a.length - b.length)
+        .slice(0, 5);
       if (lista.length) localStorage.setItem(guardarEn, JSON.stringify({ t: Date.now(), lista }));
     }
   } catch {}
@@ -7802,21 +7803,28 @@ document.addEventListener("focusout", (evt) => {
   marcarCambio();
 });
 
-/* ---- Fotos ----
-   Se achican a 2400 px por lado: de sobra para leer letra manuscrita y
-   bastante más livianas que la foto original del iPhone. */
+/* ---- Fotos ---- */
+/* La foto completa sirve para ubicar filas y columnas, y dos acercamientos
+   (mitad de arriba y mitad de abajo, que se traslapan un poco) dejan cada
+   número manuscrito más grande para que no se confunda. */
 function fotoParaLeer(file) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const recorte = (y0, y1, max, q) => {
+        const sy = Math.round(H * y0), sh = Math.round(H * (y1 - y0));
+        const k = Math.min(1, max / Math.max(W, sh));
+        const c = document.createElement("canvas");
+        c.width = Math.round(W * k); c.height = Math.round(sh * k);
+        c.getContext("2d").drawImage(img, 0, sy, W, sh, 0, 0, c.width, c.height);
+        return c.toDataURL("image/jpeg", q);
+      };
+      const completa = recorte(0, 1, 2400, 0.88);
+      const trozos = [recorte(0, 0.56, 2400, 0.9), recorte(0.44, 1, 2400, 0.9)].map((d) => d.split(",")[1]);
       URL.revokeObjectURL(url);
-      const datos = c.toDataURL("image/jpeg", 0.86);
-      res({ mime: "image/jpeg", data: datos.split(",")[1], vista: datos });
+      res({ mime: "image/jpeg", data: completa.split(",")[1], vista: completa, trozos });
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("No se pudo abrir la foto.")); };
     img.src = url;
@@ -7834,6 +7842,12 @@ Reglas:
 - "nombre": el nombre como aparece. Si la página no trae nombres, deja "".${nomina.length ? " Si reconoces al estudiante en la nómina de abajo, escribe el nombre exactamente como está en la nómina." : ""}
 - "columnas": un rótulo corto por cada columna que tenga al menos una nota (el encabezado o la fecha si se ve, por ejemplo "N1" o "12/09"). Ignora columnas que no sean notas: asistencia, observaciones, firmas o promedios ya calculados.
 - "notas": una por columna, en el mismo orden, con punto decimal (6.5). Una nota escrita sin coma, como "65", es 6.5. Casilla vacía, raya, "A" o ausente: null.
+- Cómo leer bien las notas manuscritas:
+  · Sigue cada fila con la vista a lo largo de su línea horizontal, desde el número de lista hasta la última nota, para no pasarte a la fila de arriba o de abajo.
+  · Las notas van de 2,0 a 7,0 y casi siempre se escriben con dos dígitos (65, 6,5 o 6.5). Si lees algo fuera de ese rango, miraste mal: vuelve a mirar esa casilla.
+  · En el libro las notas bajo 4,0 se escriben con lápiz rojo y las demás con azul o negro. Usa el color para comprobar: una nota roja no puede ser 4,0 o más, y una azul no puede ser menor que 4,0.
+  · Los dígitos escritos a mano que más se confunden son 1 y 7, 4 y 9, 5 y 6, 3 y 8, 2 y 7. Compara con cómo escribe esa misma persona esos números en otras casillas de la página.
+  · Si vienen imágenes de acercamiento, muestran las mismas filas en grande: úsalas para leer cada número, pero no repitas filas.
 - No inventes notas. Si una nota no se lee con seguridad, escribe tu mejor lectura y agrégala a "dudosas" como [n, número de columna contando desde 0].
 
 Responde SOLO con este JSON, sin texto antes ni después:
@@ -7843,13 +7857,36 @@ Nómina del curso:
 ${nomina.join("\n")}` : ""}`;
 }
 
+/* Se arma lo que se manda a Gemini: instrucción, cada foto completa y, si son
+   una o dos fotos, sus dos acercamientos. En Gemini 3 y posteriores cada imagen
+   va con la resolución más alta, que es la que mejor lee letra a mano. */
+const sinResolucion = new Set();
+function partesLectura(texto, fotos, modelo) {
+  const alta = /^gemini-([3-9]|\d{2})/.test(modelo) && !sinResolucion.has(modelo);
+  const img = (data) => Object.assign({ inline_data: { mime_type: "image/jpeg", data } }, alta ? { media_resolution: { level: "MEDIA_RESOLUTION_ULTRA_HIGH" } } : {});
+  const partes = [{ text: texto }];
+  const conAcercamientos = fotos.length <= 2;
+  fotos.forEach((f, i) => {
+    const t = fotos.length > 1 ? `Foto ${i + 1}` : "Foto";
+    partes.push({ text: `${t} completa:` }, img(f.data));
+    if (conAcercamientos && f.trozos) {
+      partes.push({ text: `${t}, acercamiento de la mitad de arriba:` }, img(f.trozos[0]));
+      partes.push({ text: `${t}, acercamiento de la mitad de abajo:` }, img(f.trozos[1]));
+    }
+  });
+  return partes;
+}
 async function leerConGemini(texto, fotos) {
   const clave = claveGemini();
-  const parts = [{ text: texto }, ...fotos.map((f) => ({ inline_data: { mime_type: f.mime, data: f.data } }))];
-  const cuerpo = JSON.stringify({ contents: [{ role: "user", parts }],
-    generationConfig: { responseMimeType: "application/json", temperature: 0 } });
+  const cuerpoPara = (m) => JSON.stringify({ contents: [{ role: "user", parts: partesLectura(texto, fotos, m) }],
+    generationConfig: { responseMimeType: "application/json" } });
   let ultimo = "";
-  const cola = await modelosGemini(clave, "evalef:modelos");
+  const todos = await modelosGemini(clave, "evalef:modelos");
+  /* Un modelo que respondió "sin cupo" se deja de lado unas horas, para no gastar un intento cada vez. */
+  let sinCupo = {}; try { sinCupo = JSON.parse(localStorage.getItem("evalef:modelos:sincupo") || "{}"); } catch {}
+  const ahora = Date.now();
+  const cola = todos.filter((m) => !(sinCupo[m] && ahora - sinCupo[m] < 6 * 3600000));
+  if (!cola.length) cola.push(...todos);
   const probados = new Set();
   let ultimoEstado = 0;
   while (cola.length && probados.size < 7) {
@@ -7857,12 +7894,12 @@ async function leerConGemini(texto, fotos) {
     if (probados.has(m)) continue;
     probados.add(m);
     const ctl = new AbortController();
-    const reloj = setTimeout(() => ctl.abort(), 120000);
+    const reloj = setTimeout(() => ctl.abort(), 180000);
     let r;
     try {
       /* La clave va en la cabecera: así sirven las claves nuevas de Google (AQ.…) y las antiguas (AIza…). */
       r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,
-        { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": clave }, body: cuerpo, signal: ctl.signal });
+        { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": clave }, body: cuerpoPara(m), signal: ctl.signal });
     } catch (e) {
       clearTimeout(reloj);
       throw new Error(e && e.name === "AbortError" ? "La lectura tardó demasiado. Prueba con una foto más cercana." : "Sin conexión a internet.");
@@ -7878,10 +7915,14 @@ async function leerConGemini(texto, fotos) {
     let msg = ""; try { msg = ((await r.json()).error || {}).message || ""; } catch {}
     if ((r.status === 400 && /api key/i.test(msg)) || r.status === 401) throw new Error("La clave de Gemini no funcionó. Revisa que esté completa o crea una nueva, y cámbiala abajo.");
     if (r.status === 403) throw new Error("La clave no tiene permiso. Crea una nueva en aistudio.google.com/apikey.");
+    if (r.status === 400 && /media_resolution|mediaResolution|Unknown name/i.test(msg) && !sinResolucion.has(m)) {
+      sinResolucion.add(m); probados.delete(m); cola.unshift(m); continue;
+    }
     ultimo = msg || "Error " + r.status; ultimoEstado = r.status;
     /* Modelo retirado, sin cupo gratis o caído: se prueba el siguiente. */
     if (modeloNoSirve(r.status, msg)) {
-      localStorage.removeItem("evalef:modelos");
+      if (r.status === 429) { sinCupo[m] = Date.now(); try { localStorage.setItem("evalef:modelos:sincupo", JSON.stringify(sinCupo)); } catch {} }
+      else localStorage.removeItem("evalef:modelos");
       cola.unshift(...modelosSugeridos(msg).filter((x) => !probados.has(x)));
       continue;
     }
