@@ -1977,6 +1977,32 @@ input.student-name-v152,select.student-name-v152{font-family:var(--body)!importa
   .tira-voz-v252 .btn{min-height:40px; padding:0 16px}
 }
 
+/* Libro de clases: foto → tabla de notas */
+.libro-clases{margin-top:16px}
+.libro-tabla{margin-top:10px}
+.libro-tabla th.col-n,.libro-tabla td.col-n{width:34px; min-width:34px; text-align:center; font-size:var(--t-xs)}
+.libro-tabla td.col-n{color:var(--soft)}
+.libro-tabla td.col-fija{min-width:200px; padding-left:4px; padding-right:4px}
+.libro-tabla input.nombre-libro{width:100%; min-width:196px; border:1px solid transparent; background:transparent; color:var(--ink); font:inherit; font-size:16px; padding:7px 6px; border-radius:var(--r-s)}
+.libro-tabla input.nombre-libro:focus{border-color:var(--azul); background:var(--surface); outline:none}
+.libro-tabla input.celda-libro{width:48px; min-height:40px; text-align:center; font-family:var(--mono); font-size:16px; font-weight:600; color:var(--azul-oscuro); border:1px solid var(--line); border-radius:var(--r-s); background:var(--surface); padding:4px 2px}
+.libro-tabla input.celda-libro:focus{border-color:var(--azul); box-shadow:0 0 0 3px var(--azul-claro); outline:none}
+.libro-tabla input.celda-libro.duda{background:#fff3c4; border-color:var(--oro)}
+.libro-tabla input.celda-libro.mala{border-color:var(--alerta); color:var(--alerta); background:#fcf2f1}
+.libro-tabla tfoot td{font-weight:600; border-top:2px solid var(--line); background:var(--surface-2)}
+.libro-tabla tfoot td.col-fija{background:var(--surface-2)}
+.aviso-duda-libro{margin:12px 0 0; padding:10px 12px; border-radius:var(--r-s); background:#fff7da; border:1px solid #f0d27a; color:#6b4f00; font-size:var(--t-sm)}
+.fotos-libro{display:flex; gap:8px; flex-wrap:wrap}
+.foto-libro{position:relative; width:96px; height:120px; border-radius:var(--r-s); overflow:hidden; border:1px solid var(--line)}
+.foto-libro img{width:100%; height:100%; object-fit:cover; display:block}
+.foto-libro .quitar-foto{position:absolute; top:4px; right:4px; width:28px; height:28px; border-radius:50%; border:0; background:rgba(16,43,56,.75); color:#fff; font-size:18px; line-height:28px; padding:0}
+.bloque-libro{padding:12px; border:1px solid var(--line); border-radius:var(--r); margin-top:10px}
+.bloque-libro a,.modal .sub a{color:var(--azul)}
+.campo-pegado-libro,.campo-clave-libro{width:100%; box-sizing:border-box; margin-top:8px; padding:10px; border:1px solid var(--line); border-radius:var(--r-s); font:inherit; font-size:16px; background:var(--surface); color:var(--ink)}
+.cargando-libro{height:6px; margin-top:16px; border-radius:3px; background:linear-gradient(90deg,var(--azul-claro) 0%,var(--azul) 50%,var(--azul-claro) 100%); background-size:200% 100%; animation:barra-libro 1.2s linear infinite}
+@keyframes barra-libro{from{background-position:200% 0}to{background-position:0 0}}
+:root[data-tema="oscuro"] .libro-tabla input.celda-libro.duda{background:#4a3d0f; color:#ffe08a}
+:root[data-tema="oscuro"] .aviso-duda-libro{background:#3a300c; border-color:#7a6320; color:#ffe7a3}
 </style>
 </head>
 <body>
@@ -4335,6 +4361,7 @@ function normalizar(d) {
   const n = roster.length;
   return {
     roster,
+    libro: normalizarLibro(base.libro),
     adecuaciones: Array.from({ length: n }, (_, i) => {
       const a = Array.isArray(base.adecuaciones) ? base.adecuaciones[i] : null;
       return Array.isArray(a) ? a.map((x) => String(x || "")).filter(Boolean) : [];
@@ -4863,7 +4890,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 356 },
 };
-const VERSION_APP = "v253";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v254";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "a4");
 
@@ -7510,7 +7537,7 @@ function vistaConsolidado() {
     <strong>Todavía no hay consolidado</strong>
     Aquí verás el promedio de cada estudiante cuando tengas listas evaluadas en este curso.
     <div style="margin-top:14px"><button class="btn btn-lleno" data-accion="pestana" data-v="curso">Cargar la nómina</button></div>
-  </div></div></div>`;
+  </div></div>${seccionLibroHTML()}</div>`;
   const { evs, filas, promCurso, aprob, conNota } = datosConsolidado();
   const corto = (f) => (f ? f.slice(8, 10) + "/" + f.slice(5, 7) : "—");
   return `
@@ -7550,7 +7577,512 @@ function vistaConsolidado() {
     <button class="btn btn-mini" data-icon="📝" data-accion="word">Descargar Word</button>
       <button class="btn btn-mini" data-icon="📊" data-accion="excel">Descargar Excel</button>
   </div>
+  ${seccionLibroHTML()}
   </div>`;
+}
+
+/* =========================================================
+   Libro de clases: foto de la página de notas → tabla → promedios
+   =========================================================
+   La foto la lee Gemini con la clave gratuita del profesor (la misma que usa
+   Fichas JP2: comparten el dominio, así que si ya está puesta allá, aquí
+   también sirve). Sin clave se hace en dos pasos: se copia una instrucción,
+   se pega en Claude, ChatGPT o Gemini junto a la foto y se pega la respuesta.
+   La tabla vive dentro del curso (S.datos.libro) y se sincroniza con él. */
+const CLAVE_GEMINI = PREFIJO + "gemini";
+const MODELOS_GEMINI = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"];
+const MAX_FOTOS_LIBRO = 4;
+const LIBRO = { fotos: [], leyendo: false, lectura: null };
+
+function claveGemini() {
+  const propia = (localStorage.getItem(CLAVE_GEMINI) || "").trim();
+  if (propia) return propia;
+  try { return String(JSON.parse(localStorage.getItem("fichasjp2_ajustes") || "{}").clave || "").trim(); }
+  catch { return ""; }
+}
+
+/* "6,5", "6.5", 6.5 y "65" (escrito sin coma en el libro) valen 6,5.
+   Lo que no sea una nota entre 1,0 y 7,0 queda vacío. */
+function notaLibro(x) {
+  if (x === null || x === undefined) return null;
+  let t = String(x).trim().replace(",", ".");
+  if (!t) return null;
+  if (/^\d{2}$/.test(t)) t = t[0] + "." + t[1];
+  const v = Number(t);
+  if (!Number.isFinite(v) || v < 1 || v > 7) return null;
+  return Math.round(v * 10) / 10;
+}
+/* Redondeo a la décima como en el libro: 5,45 → 5,5. El 1e-9 evita que
+   5,45 quede en 5,4 por cómo guarda los decimales el computador. */
+const redondeoNota = (x) => Math.round(x * 10 + 1e-9) / 10;
+
+function normalizarLibro(l) {
+  if (!l || typeof l !== "object") return null;
+  const crudas = Array.isArray(l.filas) ? l.filas.filter((f) => f && typeof f === "object") : [];
+  const nCol = Math.max(Array.isArray(l.columnas) ? l.columnas.length : 0,
+    ...crudas.map((f) => (Array.isArray(f.notas) ? f.notas.length : 0)), 0);
+  const columnas = Array.from({ length: nCol }, (_, k) => {
+    const c = Array.isArray(l.columnas) ? l.columnas[k] : "";
+    return String(c == null || String(c).trim() === "" ? "N" + (k + 1) : c).trim().slice(0, 16);
+  });
+  const filas = crudas.map((f, i) => ({
+    n: Number.isFinite(+f.n) && +f.n > 0 ? Math.round(+f.n) : i + 1,
+    nombre: String(f.nombre || "").trim().slice(0, 80),
+    notas: columnas.map((_, k) => notaLibro(Array.isArray(f.notas) ? f.notas[k] : null))
+  }));
+  if (!columnas.length && !filas.length) return null;
+  return {
+    columnas, filas,
+    dudas: (Array.isArray(l.dudas) ? l.dudas : []).map(String).filter((d) => /^\d+:\d+$/.test(d)),
+    actualizado: String(l.actualizado || "")
+  };
+}
+
+function promedioLibro(notas) {
+  const v = notas.filter((n) => n !== null);
+  return v.length ? redondeoNota(v.reduce((a, b) => a + b, 0) / v.length) : null;
+}
+function resumenLibro(l) {
+  const proms = l.filas.map((f) => promedioLibro(f.notas)).filter((x) => x !== null);
+  return {
+    curso: proms.length ? redondeoNota(proms.reduce((a, b) => a + b, 0) / proms.length) : null,
+    aprob: proms.filter((x) => x >= 4).length, conNota: proms.length,
+    notas: l.filas.reduce((s, f) => s + f.notas.filter((n) => n !== null).length, 0)
+  };
+}
+/* Si la página del libro trae solo números de lista, el nombre sale de la nómina. */
+const nombreLibro = (f) => f.nombre || (S.datos.roster[f.n - 1] || "").trim();
+const notaEnCelda = (n) => (n === null ? "" : n.toFixed(1).replace(".", ","));
+
+function seccionLibroHTML() {
+  const l = S.datos.libro;
+  if (!l || !l.filas.length) return `
+  <div class="tarjeta panel-portada-v147 libro-clases" id="libro-clases">
+    <h2>Notas del libro de clases</h2>
+    <p class="sub" style="margin:2px 0 12px">Sácale una foto a la página de notas del libro y la app la pasa a una tabla
+      con el promedio de cada estudiante y del curso. Después puedes corregir cualquier nota a mano.</p>
+    <button class="btn btn-lleno" data-icon="📷" data-accion="libro-abrir">Leer foto del libro</button>
+  </div>`;
+  const r = resumenLibro(l);
+  const dudas = new Set(l.dudas);
+  const promCol = l.columnas.map((_, k) => {
+    const v = l.filas.map((f) => f.notas[k]).filter((n) => n !== null);
+    return v.length ? redondeoNota(v.reduce((a, b) => a + b, 0) / v.length) : null;
+  });
+  return `
+  <div class="tarjeta panel-portada-v147 libro-clases" id="libro-clases">
+    <h2>Notas del libro de clases</h2>
+    <p class="sub" style="margin:2px 0 12px">${l.filas.length} estudiantes · ${l.columnas.length} ${l.columnas.length === 1 ? "nota" : "notas"} por estudiante.
+      Toca una nota para corregirla; el promedio se recalcula solo.</p>
+    <div class="metricas">
+      <div class="metrica"><b id="lb-m-curso">${num1(r.curso)}</b><span>PROMEDIO DEL CURSO</span></div>
+      <div class="metrica"><b id="lb-m-aprob">${r.conNota ? Math.round((r.aprob / r.conNota) * 100) + "%" : "—"}</b><span>SOBRE 4,0</span></div>
+      <div class="metrica"><b id="lb-m-notas">${r.notas}</b><span>NOTAS</span></div>
+    </div>
+    ${dudas.size ? `<p class="aviso-duda-libro" id="lb-aviso-duda"><b>${dudas.size} ${dudas.size === 1 ? "nota" : "notas"} en amarillo:</b>
+      no se leyeron con seguridad. Compáralas con el libro; al corregirlas o confirmarlas se quita el color.</p>` : ""}
+  </div>
+  <div class="envoltura-tabla planilla libro-tabla">
+    <table style="min-width:${34 + 204 + l.columnas.length * 58 + 70}px">
+      <thead><tr>
+        <th class="col-n">N°</th>
+        <th class="izq col-fija">ESTUDIANTE</th>
+        ${l.columnas.map((c) => `<th class="col-eval">${esc(c)}</th>`).join("")}
+        <th class="col-prom">PROM.</th>
+      </tr></thead>
+      <tbody>
+        ${l.filas.map((f, i) => {
+          const p = promedioLibro(f.notas);
+          return `<tr>
+          <td class="mono col-n">${f.n}</td>
+          <td class="izq col-fija"><input class="nombre-libro" data-libro="nombre" data-r="${i}" value="${esc(nombreLibro(f))}"
+            placeholder="Nombre" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Nombre del N° ${f.n}"></td>
+          ${f.notas.map((n, k) => `<td class="col-eval"><input class="celda-libro${dudas.has(f.n + ":" + k) ? " duda" : ""}"
+            data-libro="nota" data-r="${i}" data-k="${k}" value="${notaEnCelda(n)}" inputmode="decimal" autocomplete="off"
+            aria-label="${esc(l.columnas[k])} de ${esc(nombreLibro(f) || "N° " + f.n)}"></td>`).join("")}
+          <td class="col-prom"><span class="nota ${p === null ? "" : p < 4 ? "roja" : "azul"}" id="lb-p-${i}">${num1(p)}</span></td>
+        </tr>`;
+        }).join("")}
+      </tbody>
+      <tfoot><tr>
+        <td class="col-n"></td>
+        <td class="izq col-fija"><b>Promedio de la nota</b></td>
+        ${promCol.map((p, k) => `<td class="mono col-eval" id="lb-c-${k}">${num1(p)}</td>`).join("")}
+        <td class="col-prom"><b class="mono" id="lb-c-curso">${num1(r.curso)}</b></td>
+      </tr></tfoot>
+    </table>
+  </div>
+  <div class="fila no-imprimir" style="margin-top:10px">
+    <button class="btn btn-mini" data-icon="📷" data-accion="libro-abrir">Agregar otra foto</button>
+    <button class="btn btn-mini" data-icon="➕" data-accion="libro-columna">Agregar una nota</button>
+    <button class="btn btn-mini" data-icon="📊" data-accion="libro-excel">Descargar Excel</button>
+    <button class="btn btn-mini" data-icon="🗑️" data-accion="libro-borrar">Borrar tabla</button>
+  </div>`;
+}
+
+/* Se repinta solo lo que cambia: repintar todo cerraría el teclado en plena nota. */
+function refrescarCalculosLibro(i) {
+  const l = S.datos.libro;
+  const f = l.filas[i];
+  const p = promedioLibro(f.notas);
+  const el = document.getElementById("lb-p-" + i);
+  if (el) { el.textContent = num1(p); el.className = "nota " + (p === null ? "" : p < 4 ? "roja" : "azul"); }
+  l.columnas.forEach((_, k) => {
+    const c = document.getElementById("lb-c-" + k);
+    if (!c) return;
+    const v = l.filas.map((x) => x.notas[k]).filter((n) => n !== null);
+    c.textContent = num1(v.length ? redondeoNota(v.reduce((a, b) => a + b, 0) / v.length) : null);
+  });
+  const r = resumenLibro(l);
+  const pon = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  pon("lb-m-curso", num1(r.curso)); pon("lb-c-curso", num1(r.curso));
+  pon("lb-m-aprob", r.conNota ? Math.round((r.aprob / r.conNota) * 100) + "%" : "—");
+  pon("lb-m-notas", String(r.notas));
+}
+
+document.addEventListener("input", (evt) => {
+  const el = evt.target;
+  if (!el || !el.dataset || !el.dataset.libro || !S.datos || !S.datos.libro) return;
+  const l = S.datos.libro, i = +el.dataset.r, f = l.filas[i];
+  if (!f) return;
+  if (el.dataset.libro === "nombre") { f.nombre = el.value.trim(); marcarCambio(); return; }
+  if (el.dataset.libro === "nota") {
+    const k = +el.dataset.k;
+    const t = el.value.trim();
+    f.notas[k] = notaLibro(t);
+    el.classList.toggle("mala", t !== "" && f.notas[k] === null);
+    const clave = f.n + ":" + k;
+    if (l.dudas.includes(clave)) { l.dudas = l.dudas.filter((d) => d !== clave); el.classList.remove("duda"); }
+    marcarCambio();
+    refrescarCalculosLibro(i);
+  }
+});
+/* Al salir de la casilla se deja escrita como en el libro: "65" → "6,5". */
+document.addEventListener("change", (evt) => {
+  const el = evt.target;
+  if (!el || !el.dataset || el.dataset.libro !== "nota" || !S.datos || !S.datos.libro) return;
+  const f = S.datos.libro.filas[+el.dataset.r];
+  if (f && f.notas[+el.dataset.k] !== null) { el.value = notaEnCelda(f.notas[+el.dataset.k]); el.classList.remove("mala"); }
+});
+/* Tocar una casilla amarilla y salir sin cambiarla también la confirma. */
+document.addEventListener("focusout", (evt) => {
+  const el = evt.target;
+  if (!el || !el.classList || !el.classList.contains("duda") || !S.datos || !S.datos.libro) return;
+  const l = S.datos.libro, f = l.filas[+el.dataset.r];
+  if (!f) return;
+  l.dudas = l.dudas.filter((d) => d !== f.n + ":" + el.dataset.k);
+  el.classList.remove("duda");
+  const aviso = document.getElementById("lb-aviso-duda");
+  if (aviso && !l.dudas.length) aviso.remove();
+  marcarCambio();
+});
+
+/* ---- Fotos ----
+   Se achican a 2400 px por lado: de sobra para leer letra manuscrita y
+   bastante más livianas que la foto original del iPhone. */
+function fotoParaLeer(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const datos = c.toDataURL("image/jpeg", 0.86);
+      res({ mime: "image/jpeg", data: datos.split(",")[1], vista: datos });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("No se pudo abrir la foto.")); };
+    img.src = url;
+  });
+}
+
+function instruccionLibro(conFotos) {
+  const curso = CURSOS.find((c) => c.id === S.cursoId) || CURSOS[0];
+  const nomina = S.datos.roster.map((n, i) => (String(n || "").trim() ? `${i + 1}. ${String(n).trim()}` : "")).filter(Boolean);
+  return `Transcribe la página de calificaciones de un libro de clases chileno (${curso.nombre}, escala de notas 1,0 a 7,0) que aparece en ${conFotos > 1 ? "las fotos adjuntas (son partes del mismo curso: combínalas en una sola tabla)" : "la foto adjunta"}.
+
+Reglas:
+- Transcribe TODAS las filas de estudiantes, en el orden de la foto.
+- "n": número de lista de la fila. Si no se ve, usa su posición (1, 2, 3...).
+- "nombre": el nombre como aparece. Si la página no trae nombres, deja "".${nomina.length ? " Si reconoces al estudiante en la nómina de abajo, escribe el nombre exactamente como está en la nómina." : ""}
+- "columnas": un rótulo corto por cada columna que tenga al menos una nota (el encabezado o la fecha si se ve, por ejemplo "N1" o "12/09"). Ignora columnas que no sean notas: asistencia, observaciones, firmas o promedios ya calculados.
+- "notas": una por columna, en el mismo orden, con punto decimal (6.5). Una nota escrita sin coma, como "65", es 6.5. Casilla vacía, raya, "A" o ausente: null.
+- No inventes notas. Si una nota no se lee con seguridad, escribe tu mejor lectura y agrégala a "dudosas" como [n, número de columna contando desde 0].
+
+Responde SOLO con este JSON, sin texto antes ni después:
+{"columnas":["N1","N2"],"filas":[{"n":1,"nombre":"","notas":[6.5,null]}],"dudosas":[[1,0]]}${nomina.length ? `
+
+Nómina del curso:
+${nomina.join("\n")}` : ""}`;
+}
+
+async function leerConGemini(texto, fotos) {
+  const clave = claveGemini();
+  const parts = [{ text: texto }, ...fotos.map((f) => ({ inline_data: { mime_type: f.mime, data: f.data } }))];
+  const cuerpo = JSON.stringify({ contents: [{ role: "user", parts }],
+    generationConfig: { responseMimeType: "application/json", temperature: 0 } });
+  let ultimo = "";
+  for (const m of MODELOS_GEMINI) {
+    const ctl = new AbortController();
+    const reloj = setTimeout(() => ctl.abort(), 120000);
+    let r;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(clave)}`,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: cuerpo, signal: ctl.signal });
+    } catch (e) {
+      clearTimeout(reloj);
+      throw new Error(e && e.name === "AbortError" ? "La lectura tardó demasiado. Prueba con una foto más cercana." : "Sin conexión a internet.");
+    }
+    clearTimeout(reloj);
+    if (r.ok) {
+      const j = await r.json();
+      const txt = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+      const t = txt.filter((p) => !p.thought).map((p) => p.text || "").join("");
+      if (!t) throw new Error("No se obtuvo respuesta. Intenta de nuevo.");
+      return t;
+    }
+    let msg = ""; try { msg = ((await r.json()).error || {}).message || ""; } catch {}
+    if (r.status === 400 && /api key/i.test(msg)) throw new Error("La clave de Gemini no es válida. Cámbiala abajo.");
+    if (r.status === 403) throw new Error("La clave no tiene permiso. Crea una nueva en aistudio.google.com/apikey.");
+    if (r.status === 429) throw new Error("Se alcanzó el límite gratis por ahora. Espera un minuto y vuelve a intentar.");
+    ultimo = msg || "Error " + r.status;
+    if (r.status === 404 || r.status >= 500 || /not found|not supported|overloaded/i.test(msg)) continue;
+    throw new Error(ultimo);
+  }
+  throw new Error("No se pudo leer: " + ultimo);
+}
+
+function jsonDeRespuesta(txt) {
+  let t = String(txt || "").replace(/```(?:json)?/gi, "").trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new Error("No encontré la tabla en la respuesta. Copia la respuesta completa.");
+  t = t.slice(a, b + 1).replace(/[“”]/g, '"');
+  try { return JSON.parse(t); }
+  catch { try { return JSON.parse(t.replace(/,\s*([}\]])/g, "$1")); } catch { throw new Error("La respuesta no se pudo leer como tabla. Intenta de nuevo."); } }
+}
+
+/* Lo que devolvió la lectura, ya limpio, con las dudas como "n:columna". */
+function lecturaDesdeJSON(j) {
+  const l = normalizarLibro({ columnas: j.columnas, filas: j.filas });
+  if (!l || !l.filas.length || !l.columnas.length) throw new Error("No se encontraron notas en la foto. Prueba con una foto más derecha y con más luz.");
+  l.dudas = (Array.isArray(j.dudosas) ? j.dudosas : [])
+    .filter((d) => Array.isArray(d) && d.length >= 2).map((d) => `${Math.round(+d[0])}:${Math.round(+d[1])}`)
+    .filter((d) => /^\d+:\d+$/.test(d));
+  return l;
+}
+
+function abrirLectorLibro(error) {
+  const curso = CURSOS.find((c) => c.id === S.cursoId) || CURSOS[0];
+  const clave = claveGemini();
+  const miniaturas = LIBRO.fotos.length ? `<div class="fotos-libro">${LIBRO.fotos.map((f, k) => `
+    <div class="foto-libro"><img src="${f.vista}" alt="Foto ${k + 1}">
+      <button class="quitar-foto" data-accion="libro-quitar-foto" data-k="${k}" aria-label="Quitar foto ${k + 1}">×</button></div>`).join("")}</div>` : "";
+  abrirModal(`
+    <h3>Leer el libro de clases</h3>
+    <p class="sub" style="margin:4px 0 12px">${esc(curso.nombre)}. Saca la foto de frente, con buena luz y con la página completa.
+      Si no cabe entera, saca 2 o 3 fotos (hasta ${MAX_FOTOS_LIBRO}).</p>
+    ${error ? `<div class="aviso" style="margin:0 0 12px">${esc(error)}</div>` : ""}
+    ${clave ? `
+      ${miniaturas}
+      <div class="fila" style="margin-top:10px">
+        ${LIBRO.fotos.length < MAX_FOTOS_LIBRO ? `<button class="btn${LIBRO.fotos.length ? "" : " btn-lleno"}" data-icon="📷" data-accion="libro-fotos">${LIBRO.fotos.length ? "Agregar foto" : "Sacar o elegir foto"}</button>` : ""}
+        ${LIBRO.fotos.length ? `<button class="btn btn-lleno" data-accion="libro-leer">Leer ${LIBRO.fotos.length === 1 ? "la foto" : "las " + LIBRO.fotos.length + " fotos"}</button>` : ""}
+        <button class="btn" data-accion="cerrar-modal">Cancelar</button>
+      </div>
+      <button class="btn-enlace" style="margin-top:12px" data-accion="libro-clave">Cambiar la clave de Gemini</button>`
+    : `
+      <div class="bloque-libro">
+        <b>Automático (gratis)</b>
+        <p class="sub" style="margin:4px 0 8px">Con una clave gratuita de Google Gemini la app lee la foto sola. Se crea en
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> y se pega aquí una sola vez.</p>
+        <button class="btn btn-lleno" data-accion="libro-clave">Poner mi clave</button>
+      </div>
+      <div class="bloque-libro">
+        <b>Sin clave, en 2 pasos</b>
+        <p class="sub" style="margin:4px 0 8px">1. Copia la instrucción y pégala en Claude, ChatGPT o Gemini junto con la foto del libro.<br>
+          2. Copia la respuesta completa y pégala aquí abajo.</p>
+        <button class="btn" data-icon="📋" data-accion="libro-copiar">Copiar instrucción</button>
+        <textarea id="libro-pegado" class="campo-pegado-libro" rows="4" placeholder="Pega aquí la respuesta"></textarea>
+        <div class="fila" style="margin-top:8px">
+          <button class="btn btn-lleno" data-accion="libro-pegar">Pasar a la tabla</button>
+          <button class="btn" data-accion="cerrar-modal">Cancelar</button>
+        </div>
+      </div>`}`);
+}
+
+function pedirClaveGemini() {
+  abrirModal(`
+    <h3>Clave de Gemini</h3>
+    <p class="sub" style="margin:4px 0 10px">Entra a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>
+      con tu cuenta de Google, toca “Create API key” y copia la clave (empieza con AIza). Es gratis y queda guardada solo en este equipo.</p>
+    <input id="libro-clave" class="campo-clave-libro" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
+      placeholder="AIza..." value="${esc(localStorage.getItem(CLAVE_GEMINI) || "")}">
+    <div class="fila" style="margin-top:12px">
+      <button class="btn btn-lleno" data-accion="libro-guardar-clave">Guardar</button>
+      <button class="btn" data-accion="libro-abrir">Volver</button>
+    </div>`);
+}
+
+function mostrarLecturaLibro(l) {
+  LIBRO.lectura = l;
+  const hay = S.datos.libro && S.datos.libro.filas.length;
+  const nNotas = l.filas.reduce((s, f) => s + f.notas.filter((n) => n !== null).length, 0);
+  if (!hay) { aplicarLecturaLibro("reemplazar"); return; }
+  abrirModal(`
+    <h3>Foto leída</h3>
+    <p class="sub" style="margin:4px 0 12px">${l.filas.length} estudiantes y ${nNotas} notas en ${l.columnas.length}
+      ${l.columnas.length === 1 ? "columna" : "columnas"}. Ya tienes una tabla en este curso: ¿qué hago con estas notas?</p>
+    <div class="fila">
+      <button class="btn btn-lleno" data-accion="libro-aplicar" data-modo="agregar">Sumarlas como notas nuevas</button>
+      <button class="btn" data-accion="libro-aplicar" data-modo="reemplazar">Reemplazar la tabla</button>
+    </div>
+    <button class="btn-enlace" style="margin-top:10px" data-accion="cerrar-modal">Cancelar</button>`);
+}
+
+function aplicarLecturaLibro(modo) {
+  const nuevo = LIBRO.lectura;
+  if (!nuevo) return;
+  const base = S.datos.libro;
+  if (modo === "agregar" && base && base.filas.length) {
+    anotarDeshacer("Se sumaron notas del libro");
+    const off = base.columnas.length, nc = nuevo.columnas.length;
+    base.columnas.push(...nuevo.columnas);
+    base.filas.forEach((f) => f.notas.push(...Array(nc).fill(null)));
+    nuevo.filas.forEach((nf) => {
+      let f = base.filas.find((x) => x.n === nf.n);
+      if (!f && nf.nombre) f = base.filas.find((x) => paraBuscar(nombreLibro(x)) === paraBuscar(nf.nombre));
+      if (!f) { f = { n: nf.n, nombre: nf.nombre, notas: Array(off + nc).fill(null) }; base.filas.push(f); }
+      if (!f.nombre && nf.nombre) f.nombre = nf.nombre;
+      nf.notas.forEach((v, k) => { f.notas[off + k] = v; });
+    });
+    base.filas.sort((a, b) => a.n - b.n);
+    base.dudas = base.dudas.concat(nuevo.dudas.map((d) => { const [n, k] = d.split(":"); return `${n}:${+k + off}`; }));
+  } else {
+    if (base && base.filas.length) anotarDeshacer("Se reemplazó la tabla del libro");
+    S.datos.libro = nuevo;
+  }
+  S.datos.libro.actualizado = new Date().toISOString();
+  LIBRO.lectura = null; LIBRO.fotos = [];
+  cerrarModal();
+  marcarCambio(); pintar();
+  setTimeout(() => { const t = document.getElementById("libro-clases"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+}
+
+async function descargarExcelLibro() {
+  const l = S.datos.libro;
+  if (!l) return;
+  const curso = CURSOS.find((c) => c.id === S.cursoId) || CURSOS[0];
+  let XLSX;
+  try { XLSX = await asegurarXLSXImportacion(); } catch { XLSX = null; }
+  if (!XLSX) {
+    abrirModal(`<h3>No se pudo armar el Excel</h3><p class="sub" style="margin:6px 0 0">La primera vez hace falta internet para preparar esta función.</p>
+      <div class="fila" style="margin-top:12px"><button class="btn btn-lleno" data-accion="cerrar-modal">Cerrar</button></div>`);
+    return;
+  }
+  const r = resumenLibro(l);
+  const filas = [
+    [`Notas del libro de clases · ${curso.nombre}`], [],
+    ["N°", "Estudiante", ...l.columnas, "Promedio"],
+    ...l.filas.map((f) => [f.n, nombreLibro(f), ...f.notas.map((n) => (n === null ? "" : n)), promedioLibro(f.notas) ?? ""]),
+    [],
+    ["", "Promedio del curso", ...l.columnas.map((_, k) => {
+      const v = l.filas.map((f) => f.notas[k]).filter((n) => n !== null);
+      return v.length ? redondeoNota(v.reduce((a, b) => a + b, 0) / v.length) : "";
+    }), r.curso ?? ""],
+    ["", "Sobre 4,0", ...l.columnas.map(() => ""), r.conNota ? `${Math.round((r.aprob / r.conNota) * 100)}%` : ""]
+  ];
+  const hoja = XLSX.utils.aoa_to_sheet(filas);
+  hoja["!cols"] = [{ wch: 5 }, { wch: 32 }, ...l.columnas.map(() => ({ wch: 8 })), { wch: 10 }];
+  /* Las notas con un decimal siempre: 6,0 y no 6. */
+  Object.keys(hoja).forEach((ref) => {
+    if (ref[0] === "!") return;
+    const c = XLSX.utils.decode_cell(ref);
+    if (c.c >= 2 && typeof hoja[ref].v === "number") hoja[ref].z = "0.0";
+  });
+  const libroXls = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libroXls, hoja, "Notas");
+  const datos = XLSX.write(libroXls, { bookType: "xlsx", type: "array" });
+  const nombre = `Libro-${curso.label.replace("°", "")}basico.xlsx`;
+  const blob = new Blob([datos], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const listo = guardarParaEntregar(blob, nombre, blob.type);
+  if (!puedeCompartirArchivos(listo.archivo)) { descargarSinMas(blob, nombre); return; }
+  abrirModal(`<h3>Excel listo</h3><p class="sub" style="margin:6px 0 0">${esc(nombre)}</p>
+    <p class="sub" style="margin:8px 0 0">Toca el botón y elige “Guardar en Archivos” o la app donde lo quieras enviar.</p>
+    <div class="fila" style="margin-top:14px"><button class="btn btn-lleno" data-accion="entregar-pdf">Guardar o enviar</button>
+    <button class="btn" data-accion="cerrar-modal">Ahora no</button></div>`);
+}
+
+/* Devuelve true si la acción era del libro, para cortar ahí el manejador general. */
+async function accionLibro(a, btn) {
+  if (!a.startsWith("libro-")) return false;
+  if (a === "libro-abrir") { abrirLectorLibro(); return true; }
+  if (a === "libro-clave") { pedirClaveGemini(); return true; }
+  if (a === "libro-guardar-clave") {
+    const v = ($("#libro-clave") || {}).value || "";
+    guardarLocal(CLAVE_GEMINI, v.trim());
+    abrirLectorLibro(); return true;
+  }
+  if (a === "libro-fotos") {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "image/*"; inp.multiple = true;
+    inp.onchange = async () => {
+      const archivos = Array.from(inp.files || []).slice(0, MAX_FOTOS_LIBRO - LIBRO.fotos.length);
+      try { for (const f of archivos) LIBRO.fotos.push(await fotoParaLeer(f)); abrirLectorLibro(); }
+      catch (e) { abrirLectorLibro(e.message); }
+    };
+    inp.click();
+    return true;
+  }
+  if (a === "libro-quitar-foto") { LIBRO.fotos.splice(+btn.dataset.k, 1); abrirLectorLibro(); return true; }
+  if (a === "libro-leer") {
+    if (LIBRO.leyendo || !LIBRO.fotos.length) return true;
+    LIBRO.leyendo = true;
+    abrirModal(`<h3>Leyendo el libro…</h3>
+      <p class="sub" style="margin:6px 0 0">Se están pasando las notas a la tabla. Puede tardar hasta un minuto; no cierres la app.</p>
+      <div class="cargando-libro" aria-hidden="true"></div>`);
+    try { mostrarLecturaLibro(lecturaDesdeJSON(jsonDeRespuesta(await leerConGemini(instruccionLibro(LIBRO.fotos.length), LIBRO.fotos)))); }
+    catch (e) { abrirLectorLibro(e.message); }
+    finally { LIBRO.leyendo = false; }
+    return true;
+  }
+  if (a === "libro-copiar") {
+    const t = instruccionLibro(1);
+    let ok = false;
+    try { await navigator.clipboard.writeText(t); ok = true; } catch {}
+    if (!ok) {
+      const ta = document.createElement("textarea");
+      ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.left = "-9999px";
+      document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch {} ta.remove();
+    }
+    btn.textContent = ok ? "✓ Instrucción copiada" : "No se pudo copiar";
+    return true;
+  }
+  if (a === "libro-pegar") {
+    const t = ($("#libro-pegado") || {}).value || "";
+    if (!t.trim()) return true;
+    try { mostrarLecturaLibro(lecturaDesdeJSON(jsonDeRespuesta(t))); }
+    catch (e) { abrirLectorLibro(e.message); }
+    return true;
+  }
+  if (a === "libro-aplicar") { aplicarLecturaLibro(btn.dataset.modo); return true; }
+  if (a === "libro-columna") {
+    const l = S.datos.libro;
+    l.columnas.push("N" + (l.columnas.length + 1));
+    l.filas.forEach((f) => f.notas.push(null));
+    marcarCambio(); pintar();
+    return true;
+  }
+  if (a === "libro-excel") { await descargarExcelLibro(); return true; }
+  if (a === "libro-borrar") {
+    confirmar("Se borra la tabla de notas del libro de este curso. Las listas de cotejo no se tocan.", () => {
+      anotarDeshacer("Se borró la tabla del libro");
+      S.datos.libro = null; marcarCambio(); pintar();
+    });
+    return true;
+  }
+  return true;
 }
 
 /* --- Pestaña Curso --- */
@@ -7790,6 +8322,7 @@ document.addEventListener("click", async (evt) => {
 
   if (a === "cerrar-modal") { if (btn.classList.contains("velo") && evt.target !== btn) return; cerrarModal(); return; }
   if (a === "confirmar-si") { cerrarModal(); if (pendienteConfirmar) pendienteConfirmar(); pendienteConfirmar = null; return; }
+  if (await accionLibro(a, btn)) return;
 
   /* --- sesión --- */
   if (a === "entrar") {
