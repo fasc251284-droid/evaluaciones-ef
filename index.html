@@ -4890,7 +4890,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 356 },
 };
-const VERSION_APP = "v255";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v256";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "a4");
 
@@ -7829,8 +7829,9 @@ async function leerConGemini(texto, fotos) {
     const reloj = setTimeout(() => ctl.abort(), 120000);
     let r;
     try {
-      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(clave)}`,
-        { method: "POST", headers: { "Content-Type": "application/json" }, body: cuerpo, signal: ctl.signal });
+      /* La clave va en la cabecera: así sirven las claves nuevas de Google (AQ.…) y las antiguas (AIza…). */
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,
+        { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": clave }, body: cuerpo, signal: ctl.signal });
     } catch (e) {
       clearTimeout(reloj);
       throw new Error(e && e.name === "AbortError" ? "La lectura tardó demasiado. Prueba con una foto más cercana." : "Sin conexión a internet.");
@@ -7844,7 +7845,7 @@ async function leerConGemini(texto, fotos) {
       return t;
     }
     let msg = ""; try { msg = ((await r.json()).error || {}).message || ""; } catch {}
-    if (r.status === 400 && /api key/i.test(msg)) throw new Error("La clave de Gemini no es válida. Cámbiala abajo.");
+    if ((r.status === 400 && /api key/i.test(msg)) || r.status === 401) throw new Error("La clave de Gemini no funcionó. Revisa que esté completa o crea una nueva, y cámbiala abajo.");
     if (r.status === 403) throw new Error("La clave no tiene permiso. Crea una nueva en aistudio.google.com/apikey.");
     if (r.status === 429) throw new Error("Se alcanzó el límite gratis por ahora. Espera un minuto y vuelve a intentar.");
     ultimo = msg || "Error " + r.status;
@@ -7916,9 +7917,9 @@ function pedirClaveGemini() {
   abrirModal(`
     <h3>Clave de Gemini</h3>
     <p class="sub" style="margin:4px 0 10px">Entra a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>
-      con tu cuenta de Google, toca “Create API key” y copia la clave (empieza con AIza). Es gratis y queda guardada solo en este equipo.</p>
+      con tu cuenta de Google, toca “Create API key” y copia la clave completa (empieza con AQ. o con AIza). Es gratis y queda guardada solo en este equipo.</p>
     <input id="libro-clave" class="campo-clave-libro" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
-      placeholder="AIza..." value="${esc(localStorage.getItem(CLAVE_GEMINI) || "")}">
+      placeholder="AQ.… o AIza…" value="${esc(localStorage.getItem(CLAVE_GEMINI) || "")}">
     <div class="fila" style="margin-top:12px">
       <button class="btn btn-lleno" data-accion="libro-guardar-clave">Guardar</button>
       <button class="btn" data-accion="libro-abrir">Volver</button>
