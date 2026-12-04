@@ -4890,7 +4890,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 356 },
 };
-const VERSION_APP = "v254";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v255";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "a4");
 
@@ -7602,14 +7602,14 @@ function claveGemini() {
 }
 
 /* "6,5", "6.5", 6.5 y "65" (escrito sin coma en el libro) valen 6,5.
-   Lo que no sea una nota entre 1,0 y 7,0 queda vacío. */
+   Lo que no sea una nota entre 2,0 y 7,0 (la escala del colegio) queda vacío. */
 function notaLibro(x) {
   if (x === null || x === undefined) return null;
   let t = String(x).trim().replace(",", ".");
   if (!t) return null;
   if (/^\d{2}$/.test(t)) t = t[0] + "." + t[1];
   const v = Number(t);
-  if (!Number.isFinite(v) || v < 1 || v > 7) return null;
+  if (!Number.isFinite(v) || v < 2 || v > 7) return null;
   return Math.round(v * 10) / 10;
 }
 /* Redondeo a la décima como en el libro: 5,45 → 5,5. El 1e-9 evita que
@@ -7801,7 +7801,7 @@ function fotoParaLeer(file) {
 function instruccionLibro(conFotos) {
   const curso = CURSOS.find((c) => c.id === S.cursoId) || CURSOS[0];
   const nomina = S.datos.roster.map((n, i) => (String(n || "").trim() ? `${i + 1}. ${String(n).trim()}` : "")).filter(Boolean);
-  return `Transcribe la página de calificaciones de un libro de clases chileno (${curso.nombre}, escala de notas 1,0 a 7,0) que aparece en ${conFotos > 1 ? "las fotos adjuntas (son partes del mismo curso: combínalas en una sola tabla)" : "la foto adjunta"}.
+  return `Transcribe la página de calificaciones de un libro de clases chileno (${curso.nombre}, escala de notas 2,0 a 7,0) que aparece en ${conFotos > 1 ? "las fotos adjuntas (son partes del mismo curso: combínalas en una sola tabla)" : "la foto adjunta"}.
 
 Reglas:
 - Transcribe TODAS las filas de estudiantes, en el orden de la foto.
