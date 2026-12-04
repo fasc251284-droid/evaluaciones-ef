@@ -2008,6 +2008,8 @@ input.student-name-v152,select.student-name-v152{font-family:var(--body)!importa
 <body>
 <div id="raiz"></div>
 <div id="capa-modal"></div>
+<!-- Selector de fotos del libro fijo en la página: en el iPhone, uno creado al vuelo a veces no avisa cuando se elige la foto. -->
+<input type="file" id="selector-fotos-libro" accept="image/*" multiple style="position:fixed;left:-1000px;top:0;width:1px;height:1px;opacity:0" tabindex="-1" aria-hidden="true">
 <script type="module">
 /* =========================================================
    Bases Curriculares de Educación Física y Salud
@@ -4890,7 +4892,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 356 },
 };
-const VERSION_APP = "v259";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v260";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "a4");
 
@@ -7806,25 +7808,39 @@ document.addEventListener("focusout", (evt) => {
 /* ---- Fotos ---- */
 /* La foto completa sirve para ubicar filas y columnas, y dos acercamientos
    (mitad de arriba y mitad de abajo, que se traslapan un poco) dejan cada
-   número manuscrito más grande para que no se confunda. */
+   número manuscrito más grande para que no se confunda.
+   En el iPhone la memoria para dibujar fotos es poca: la foto se dibuja una
+   sola vez, los recortes salen de ese dibujo y cada lienzo se suelta apenas
+   se usa. Si no, Safari a veces descarta la foto y hay que elegirla de nuevo. */
 function fotoParaLeer(file) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const W = img.naturalWidth, H = img.naturalHeight;
-      const recorte = (y0, y1, max, q) => {
-        const sy = Math.round(H * y0), sh = Math.round(H * (y1 - y0));
-        const k = Math.min(1, max / Math.max(W, sh));
-        const c = document.createElement("canvas");
-        c.width = Math.round(W * k); c.height = Math.round(sh * k);
-        c.getContext("2d").drawImage(img, 0, sy, W, sh, 0, 0, c.width, c.height);
-        return c.toDataURL("image/jpeg", q);
-      };
-      const completa = recorte(0, 1, 2400, 0.88);
-      const trozos = [recorte(0, 0.56, 2400, 0.9), recorte(0.44, 1, 2400, 0.9)].map((d) => d.split(",")[1]);
-      URL.revokeObjectURL(url);
-      res({ mime: "image/jpeg", data: completa.split(",")[1], vista: completa, trozos });
+      try {
+        const k0 = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight));
+        const base = document.createElement("canvas");
+        base.width = Math.round(img.naturalWidth * k0); base.height = Math.round(img.naturalHeight * k0);
+        base.getContext("2d").drawImage(img, 0, 0, base.width, base.height);
+        URL.revokeObjectURL(url); img.src = "";
+        const W = base.width, H = base.height;
+        const recorte = (y0, y1, max, q) => {
+          const sy = Math.round(H * y0), sh = Math.round(H * (y1 - y0));
+          const k = Math.min(1, max / Math.max(W, sh));
+          const c = document.createElement("canvas");
+          c.width = Math.round(W * k); c.height = Math.round(sh * k);
+          c.getContext("2d").drawImage(base, 0, sy, W, sh, 0, 0, c.width, c.height);
+          const d = c.toDataURL("image/jpeg", q);
+          c.width = c.height = 0;
+          if (d.length < 1000) throw new Error("vacía");
+          return d;
+        };
+        const completa = recorte(0, 1, 2400, 0.88);
+        const trozos = [recorte(0, 0.56, 2400, 0.9), recorte(0.44, 1, 2400, 0.9)].map((d) => d.split(",")[1]);
+        const vista = recorte(0, 1, 360, 0.7);
+        base.width = base.height = 0;
+        res({ mime: "image/jpeg", data: completa.split(",")[1], vista, trozos });
+      } catch { rej(new Error("El teléfono no alcanzó a preparar la foto. Ciérrala y elígela de nuevo.")); }
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("No se pudo abrir la foto.")); };
     img.src = url;
@@ -7960,15 +7976,16 @@ function abrirLectorLibro(error) {
   abrirModal(`
     <h3>Leer el libro de clases</h3>
     <p class="sub" style="margin:4px 0 12px">${esc(curso.nombre)}. Saca la foto de frente, con buena luz y con la página completa.
-      Si no cabe entera, saca 2 o 3 fotos (hasta ${MAX_FOTOS_LIBRO}).</p>
+      Si no cabe entera, saca 2 o 3 fotos y márcalas juntas en la galería (hasta ${MAX_FOTOS_LIBRO}).</p>
     ${error ? `<div class="aviso" style="margin:0 0 12px">${esc(error)}</div>` : ""}
     ${clave ? `
       ${miniaturas}
       <div class="fila" style="margin-top:10px">
-        ${LIBRO.fotos.length < MAX_FOTOS_LIBRO ? `<button class="btn${LIBRO.fotos.length ? "" : " btn-lleno"}" data-icon="📷" data-accion="libro-fotos">${LIBRO.fotos.length ? "Agregar foto" : "Sacar o elegir foto"}</button>` : ""}
-        ${LIBRO.fotos.length ? `<button class="btn btn-lleno" data-accion="libro-leer">Leer ${LIBRO.fotos.length === 1 ? "la foto" : "las " + LIBRO.fotos.length + " fotos"}</button>` : ""}
+        ${LIBRO.fotos.length ? `<button class="btn btn-lleno" data-accion="libro-leer">Leer de nuevo</button>` : ""}
+        ${LIBRO.fotos.length < MAX_FOTOS_LIBRO ? `<label for="selector-fotos-libro" class="btn${LIBRO.fotos.length ? "" : " btn-lleno"}">📷 ${LIBRO.fotos.length ? "Otra foto" : "Sacar o elegir foto"}</label>` : ""}
         <button class="btn" data-accion="cerrar-modal">Cancelar</button>
       </div>
+      ${LIBRO.fotos.length ? "" : `<p class="sub" style="margin:10px 0 0">Apenas elijas la foto, empieza a leer. Desde la galería puedes marcar varias de una vez.</p>`}
       <button class="btn-enlace" style="margin-top:12px" data-accion="libro-clave">Cambiar la clave de Gemini</button>`
     : `
       <div class="bloque-libro">
@@ -8092,6 +8109,19 @@ async function descargarExcelLibro() {
     <button class="btn" data-accion="cerrar-modal">Ahora no</button></div>`);
 }
 
+/* Al elegir la foto se prepara y se empieza a leer de inmediato. */
+document.addEventListener("change", async (evt) => {
+  const inp = evt.target;
+  if (!inp || inp.id !== "selector-fotos-libro") return;
+  const archivos = Array.from(inp.files || []).slice(0, MAX_FOTOS_LIBRO - LIBRO.fotos.length);
+  inp.value = "";
+  if (!archivos.length) return;
+  abrirModal(`<h3>Preparando la foto…</h3><p class="sub" style="margin:6px 0 0">Un momento.</p><div class="cargando-libro" aria-hidden="true"></div>`);
+  try { for (const f of archivos) LIBRO.fotos.push(await fotoParaLeer(f)); }
+  catch (e) { abrirLectorLibro(e.message); return; }
+  await accionLibro("libro-leer", null);
+});
+
 /* Devuelve true si la acción era del libro, para cortar ahí el manejador general. */
 async function accionLibro(a, btn) {
   if (!a.startsWith("libro-")) return false;
@@ -8101,17 +8131,6 @@ async function accionLibro(a, btn) {
     const v = ($("#libro-clave") || {}).value || "";
     guardarLocal(CLAVE_GEMINI, v.trim());
     abrirLectorLibro(); return true;
-  }
-  if (a === "libro-fotos") {
-    const inp = document.createElement("input");
-    inp.type = "file"; inp.accept = "image/*"; inp.multiple = true;
-    inp.onchange = async () => {
-      const archivos = Array.from(inp.files || []).slice(0, MAX_FOTOS_LIBRO - LIBRO.fotos.length);
-      try { for (const f of archivos) LIBRO.fotos.push(await fotoParaLeer(f)); abrirLectorLibro(); }
-      catch (e) { abrirLectorLibro(e.message); }
-    };
-    inp.click();
-    return true;
   }
   if (a === "libro-quitar-foto") { LIBRO.fotos.splice(+btn.dataset.k, 1); abrirLectorLibro(); return true; }
   if (a === "libro-leer") {
