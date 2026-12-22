@@ -777,6 +777,10 @@ th.col-fija{background:var(--surface-2); z-index:3}
 .aviso-local{background:#F3F7FA; border-color:#CBDAE4; color:var(--ink);
   display:flex; flex-wrap:wrap; align-items:center; gap:8px; line-height:1.4}
 .aviso-local .btn-mini{margin-left:auto; flex:none}
+.aviso-buzon{display:block}
+.aviso-buzon p{margin:3px 0 0}
+.aviso-buzon .buzon-botones{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px}
+.aviso-buzon .buzon-botones .btn{margin:0; width:100%; min-height:44px}
 /* Buscador de estudiantes: aparece sólo en cursos grandes, donde encontrar a
    uno obliga a desplazar media pantalla. */
 .buscador{width:100%; margin:0 0 10px; padding:9px 11px;
@@ -3707,6 +3711,101 @@ function evaluacionDesdeObjetoImportado(j, nombreArchivo) {
   return evaluacionDesdeCriteriosImportados(obj.criterios, obj.nombre || nombreArchivo || "Lista importada", obj.fecha || hoy(), obj);
 }
 
+/* =========================================================
+   Instrumentos que llegan desde Fichas JP2
+   Fichas deja cada instrumento en una fila aparte ("ef-ins-…") de la misma
+   cuenta. Aquí solo se ofrecen: nada entra a un curso hasta que el profesor
+   lo revisa y lo agrega, y se guarda por el mismo camino que cualquier lista.
+   ========================================================= */
+const PREFIJO_BUZON = "ef-ins-";
+const CLAVE_BUZON_VISTO = PREFIJO + "buzonAgregados";
+let BUZON = [];
+let BUZON_ABIERTO = null;      // fila que se está revisando en la ventana
+
+const buzonAgregados = () => { try { const j = JSON.parse(localStorage.getItem(CLAVE_BUZON_VISTO) || "[]"); return Array.isArray(j) ? j : []; } catch { return []; } };
+const selloBuzon = (x) => x.fila + "@" + (x.ins.t || 0);
+
+async function revisarBuzon() {
+  const u = await usuarioActual();
+  if (!u) return;
+  try {
+    const { data, error } = await sb.from(TABLA).select("curso_id, contenido")
+      .eq("user_id", u.id).like("curso_id", PREFIJO_BUZON + "%");
+    if (error) return;
+    const ya = buzonAgregados();
+    const nuevo = (data || []).map((f) => ({ fila: f.curso_id, ins: f.contenido || {} }))
+      .filter((x) => CURRICULO[x.ins.curso] && Array.isArray(x.ins.crit) && x.ins.crit.length && !ya.includes(selloBuzon(x)))
+      .sort((a, b) => (a.ins.t || 0) - (b.ins.t || 0));
+    const cambio = nuevo.map(selloBuzon).join() !== BUZON.map(selloBuzon).join();
+    BUZON = nuevo;
+    /* No se redibuja si hay una ventana abierta o se está escribiendo. */
+    const escribiendo = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if (cambio && !S.cargando && !S.modoCancha && !escribiendo && !document.querySelector(".velo")) pintar();
+  } catch {}
+}
+
+function avisoBuzonHTML() {
+  if (!BUZON.length || !S.sesion) return "";
+  const x = BUZON[0], curso = CURSOS.find((c) => c.id === x.ins.curso) || {};
+  return `<div class="aviso aviso-local aviso-buzon no-imprimir">
+      <div><b>Llegó desde Fichas JP2${BUZON.length > 1 ? ` (1 de ${BUZON.length})` : ""}</b>
+      <p>${esc(x.ins.nombre || "Instrumento")} · ${esc(curso.nombre || "")}</p></div>
+      <div class="buzon-botones">
+        <button class="btn btn-mini btn-lleno" data-accion="buzon-ver" data-f="${esc(x.fila)}">Revisar y agregar</button>
+        <button class="btn btn-mini" data-accion="buzon-descartar" data-f="${esc(x.fila)}">Descartar</button>
+      </div>
+    </div>`;
+}
+
+/* Convierte el instrumento de Fichas al formato de las listas de esta app. */
+function evaluacionDesdeFichas(ins) {
+  const cursoId = ins.curso, escala = ins.modo === "escala";
+  const oas = (Array.isArray(ins.oas) ? ins.oas : []).map((o) => {
+    const oficial = buscarOA(cursoId, `${CURRICULO[cursoId].sigla} OA ${String(o.n).padStart(2, "0")}`);
+    return oficial || { codigo: "", eje: "", texto: String(o.t || "") };
+  });
+  const p = oas[0] || { codigo: "", eje: "", texto: "" };
+  const texto = oas.length > 1 ? oas.map((o) => (o.codigo ? o.codigo + ": " : "") + o.texto).join(" ") : p.texto;
+  const objEval = String(ins.objEv || "");
+  const indicador = (c) => ({ texto: String(c.n || ""), pts: 1 });
+  const desc = (c) => (Array.isArray(c.d) ? c.d.map((x) => String(x || "")) : []);
+  const deOA = ins.crit.filter((c) => !c.a), deAct = ins.crit.filter((c) => c.a);
+  const bloque = (lista, base) => !lista.length ? []
+    /* Con descriptores, cada criterio lleva los suyos y por eso va separado. */
+    : ins.conDesc ? lista.map((c) => ({ ...base, indicadores: [indicador(c)], descriptores: desc(c) }))
+    : [{ ...base, indicadores: lista.map(indicador) }];
+  const actT = (Array.isArray(ins.acts) ? ins.acts : []).map((x) => String(x || ""));
+  const actOficial = oasDelCurso(cursoId).find((o) => o.eje === "act" && actT.some((t) => t.trim() === o.texto.trim()));
+  const criterios = [
+    ...bloque(deOA, { texto, oa: p.codigo, eje: p.eje, objEval }),
+    ...bloque(deAct, { texto: actT.join(" ") || "Actitudes", oa: actOficial ? actOficial.codigo : "", eje: "act", objEval: "" })
+  ];
+  const niveles = (Array.isArray(ins.niveles) ? ins.niveles : []).map((n) => ({ r: String(n.r), p: Number(n.p) || 0 }));
+  const ev = evaluacionDesdeCriteriosImportados(criterios, ins.nombre || "Instrumento de Fichas", hoy(), {
+    modo: escala ? "escala" : "cotejo", ptsDefecto: 1, exigencia: EXIGENCIA, peso: 1,
+    ...(escala && niveles.length >= 2 ? { escala: { niveles } } : {})
+  });
+  ev.tipo = TIPOS[ins.tipo] !== undefined ? ins.tipo : "docente";
+  if (oas.length > 1) ev.oa = oas.map((o) => o.codigo).filter(Boolean).join(", ");
+  return ev;
+}
+
+async function borrarDelBuzon(x) {
+  /* Se anota también en el equipo: sin señal la fila no se alcanza a borrar y
+     no debe volver a ofrecerse algo que ya se agregó. */
+  try { localStorage.setItem(CLAVE_BUZON_VISTO, JSON.stringify([...buzonAgregados(), selloBuzon(x)].slice(-60))); } catch {}
+  BUZON = BUZON.filter((y) => y.fila !== x.fila);
+  const u = await usuarioActual();
+  if (!u) return;
+  try {
+    /* Primero se vacía y después se borra: si el servidor no permitiera borrar,
+       igual deja de ofrecerse en los demás dispositivos. */
+    await sb.from(TABLA).upsert({ user_id: u.id, curso_id: x.fila, contenido: { v: 1, agregado: true }, actualizado: new Date().toISOString() },
+      { onConflict: "user_id,curso_id" });
+    await sb.from(TABLA).delete().eq("user_id", u.id).eq("curso_id", x.fila);
+  } catch {}
+}
+
 async function asegurarXLSXImportacion() {
   if (window.XLSX) return window.XLSX;
   await new Promise((resolve, reject) => {
@@ -4892,7 +4991,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 356 },
 };
-const VERSION_APP = "v262";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v263";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "a4");
 
@@ -6277,6 +6376,7 @@ function vistaApp() {
       <button class="btn btn-mini btn-lleno" data-accion="respaldo-todo">Respaldar ahora</button>
       <button class="btn btn-mini" data-accion="posponer-respaldo">Después</button>
     </div>` : ""}
+    ${avisoBuzonHTML()}
     ${S.errorCarga ? `<div class="aviso">No se pudieron traer los datos guardados. ${esc(S.errorCarga)}</div>` : ""}
     ${S.volverA ? `<button class="btn btn-volver no-imprimir" data-accion="volver">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
@@ -8443,7 +8543,7 @@ document.addEventListener("click", async (evt) => {
             : `No se pudo entrar: ${error.message}`);
       pintar(); return;
     }
-    S.sesion = data.user; S.errorIngreso = ""; await cargarCurso(S.cursoId); return;
+    S.sesion = data.user; S.errorIngreso = ""; await cargarCurso(S.cursoId); revisarBuzon(); return;
   }
   /* Recuperar la contraseña sin salir de la app: Supabase envía un correo con
      un enlace para ponerla de nuevo. Antes había que entrar a su panel desde
@@ -8521,7 +8621,7 @@ document.addEventListener("click", async (evt) => {
       pintar(); return;
     }
     if (data && data.session) {               // sin confirmación por correo: entra directo
-      S.sesion = data.user; S.errorIngreso = ""; await cargarCurso(S.cursoId); return;
+      S.sesion = data.user; S.errorIngreso = ""; await cargarCurso(S.cursoId); revisarBuzon(); return;
     }
     if (!data || !data.user) {                // respuesta vacía: no inventes que se creó
       S.errorIngreso = "El servidor respondió sin crear la cuenta. Inténtalo de nuevo en un momento.";
@@ -8998,6 +9098,7 @@ document.addEventListener("click", async (evt) => {
 
   /* --- listas --- */
   if (a === "importar-lista") {
+    BUZON_ABIERTO = null;
     abrirModal(`
       <h3>Importar lista</h3>
       <p class="sub" style="margin:4px 0 10px">Carga un instrumento preparado y conviértelo en una lista editable de este curso.</p>
@@ -9047,8 +9148,36 @@ document.addEventListener("click", async (evt) => {
     }
     return;
   }
+  if (a === "buzon-ver") {
+    const x = BUZON.find((y) => y.fila === btn.dataset.f);
+    if (!x) return;
+    if (S.cursoId !== x.ins.curso) await cargarCurso(x.ins.curso);
+    /* Si el curso no se pudo traer, agregar aquí guardaría encima una planilla vacía. */
+    if (S.errorCarga) { alert("No se pudo cargar el curso. Revisa tu conexión e intenta de nuevo."); return; }
+    IMPORTACION_PENDIENTE = evaluacionDesdeFichas(x.ins);
+    BUZON_ABIERTO = x;
+    abrirModal(resumenImportacionHTML(IMPORTACION_PENDIENTE));
+    return;
+  }
+  if (a === "buzon-descartar") {
+    const x = BUZON.find((y) => y.fila === btn.dataset.f);
+    if (!x || !confirm(`¿Descartar «${x.ins.nombre || "este instrumento"}»? Seguirá guardado en Fichas JP2.`)) return;
+    await borrarDelBuzon(x); pintar();
+    return;
+  }
   if (a === "confirmar-importacion-lista") {
     if (!IMPORTACION_PENDIENTE) return;
+    if (BUZON_ABIERTO) {
+      const x = BUZON_ABIERTO; BUZON_ABIERTO = null;
+      S.datos.evaluaciones.push(IMPORTACION_PENDIENTE);
+      IMPORTACION_PENDIENTE = null;
+      S.evalIdx = S.datos.evaluaciones.length - 1; S.criterioActivo = 0; S.pestana = "evaluar";
+      cerrarModal(); marcarCambio(); clearTimeout(temporizador); await guardar();
+      /* Con conflicto o sin espacio la lista todavía no está a salvo: el aviso se mantiene. */
+      if (!["conflicto", "sin-espacio"].includes(S.guardado)) await borrarDelBuzon(x);
+      pintar();
+      return;
+    }
     S.datos.evaluaciones.push(IMPORTACION_PENDIENTE);
     S.evalIdx = S.datos.evaluaciones.length - 1; S.criterioActivo = 0;
     IMPORTACION_PENDIENTE = null;
@@ -11387,6 +11516,8 @@ function pedirRestaurar() {
 
   if (u || S.sinCuenta) await cargarCurso(S.cursoId);
   else pintar();
+  revisarBuzon();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.sesion) revisarBuzon(); });
   if (S.servidorCaido) vigilarVueltaDelServidor();
   if ("serviceWorker" in navigator) {
     try { navigator.serviceWorker.register("sw.js"); } catch {}
