@@ -4449,8 +4449,33 @@ function nuevaEvaluacion(nAlumnos, oaCodigos, nombre, cursoId) {
   };
 }
 
+/* ---- Año escolar ----
+   Las planillas llevan su año. Las anteriores a esta función son de 2026. Enero y febrero
+   todavía pertenecen al año escolar anterior. */
+const anioDe = (d) => Number(d && d.anio) || 2026;
+const anioEscolar = () => { const d = new Date(); return d.getMonth() < 2 ? d.getFullYear() - 1 : d.getFullYear(); };
+/* Año en que está la cuenta. Manda lo que dice el servidor; sin él, lo guardado en este equipo.
+   Se toma el menor: si el cambio de año quedó a medias, la app lo sigue ofreciendo. */
+const CLAVE_ANIO = PREFIJO + "anio";
+function anioCuenta() {
+  const g = Number(localStorage.getItem(CLAVE_ANIO)); if (g) return g;
+  const ys = [];
+  CURSOS.forEach((c) => { try { const d = JSON.parse(localStorage.getItem(PREFIJO + c.id) || "null"); if (d && Array.isArray(d.roster) && (d.anio || d.roster.length)) ys.push(anioDe(d)); } catch {} });
+  return ys.length ? Math.min(...ys) : anioEscolar();
+}
+async function actualizarAnio() {
+  const u = await usuarioActual(); if (!u) return false;
+  try {
+    const { data, error } = await sb.from(TABLA).select("curso_id, anio:contenido->anio").eq("user_id", u.id).in("curso_id", CURSOS.map((c) => c.id));
+    if (error || !data || !data.length || !S.sesion || S.sesion.id !== u.id) return false;
+    const y = Math.min(...data.map(anioDe)), antes = anioCuenta();
+    localStorage.setItem(CLAVE_ANIO, String(y));
+    return y !== antes;
+  } catch { return false; }
+}
+
 function cursoVacio(cursoId) {
-  return { roster: [], adecuaciones: [], evaluaciones: [nuevaEvaluacion(0, [], "", cursoId)] };
+  return { anio: anioCuenta(), roster: [], adecuaciones: [], evaluaciones: [nuevaEvaluacion(0, [], "", cursoId)] };
 }
 
 function normalizar(d) {
@@ -4460,6 +4485,7 @@ function normalizar(d) {
   if (!evs.length) evs = [nuevaEvaluacion(roster.length, [], "", S.cursoId)];
   const n = roster.length;
   return {
+    anio: anioDe(base),
     roster,
     libro: normalizarLibro(base.libro),
     adecuaciones: Array.from({ length: n }, (_, i) => {
@@ -4602,7 +4628,7 @@ function entrarComo(u) {
       const p = leerPendientes(), copia = {};
       Object.keys(p).forEach((c) => { const v = localStorage.getItem(PREFIJO + c); if (v !== null) copia[c] = { v, visto: versionVista(c), p: p[c] }; });
       if (Object.keys(copia).length && !guardarLocal(PREFIJO + "guardado:" + antes, JSON.stringify(copia))) return false;
-      CURSOS.map((c) => c.id).concat("versiones", "pendientes", "docente", "gemini", "buzonAgregados").forEach((k) => localStorage.removeItem(PREFIJO + k));
+      CURSOS.map((c) => c.id).concat("versiones", "pendientes", "docente", "gemini", "buzonAgregados", "anio").forEach((k) => localStorage.removeItem(PREFIJO + k));
       S.datos = null; deshacer = null; BUZON = []; datosPendientes = null; cursoPendiente = null; clearTimeout(temporizador);
       try {
         const mia = JSON.parse(localStorage.getItem(PREFIJO + "guardado:" + u.id) || "null");
@@ -4612,6 +4638,7 @@ function entrarComo(u) {
       if (!versionVista(c.id) && tieneTrabajo(almacen.leerLocal(c.id))) marcarSinSubir(c.id, "sin-sesion"); });
     guardarLocal(CLAVE_DUENO, u.id);
   }
+  if (antes !== u.id) S.verAnio = null;
   S.sesion = u; S.sinCuenta = false; S.errorIngreso = "";
   return true;
 }
@@ -4653,11 +4680,12 @@ const almacen = {
     // Si el servidor cambió después de la última vez que leímos, otro
     // dispositivo escribió en medio: no se pisa sin preguntar.
     if (!forzar) {
-      const { data, error } = await sb.from(TABLA).select("actualizado")
+      const { data, error } = await sb.from(TABLA).select("actualizado, anio:contenido->anio")
         .eq("user_id", u.id).eq("curso_id", cursoId).maybeSingle();
       if (error) throw new Error(error.message);
       if (data && data.actualizado && instante(data.actualizado) !== instante(versionVista(cursoId))) {
         const e = new Error("conflicto");
+        if (anioDe(data) > anioDe(obj)) ANIO_CONFLICTO[cursoId] = anioDe(data); else delete ANIO_CONFLICTO[cursoId];
         e.cursoId = cursoId; e.enServidor = data.actualizado;
         throw e;
       }
@@ -4684,6 +4712,7 @@ const S = {
   evalIdx: 0, pestana: "evaluar", modo: "planilla", criterioActivo: 0, alumnoActivo: 0,
   /* Desde qué pestaña se llegó por un salto, para poder ofrecer la vuelta. */
   volverA: null,
+  verAnio: null,   // año anterior que se está mirando, o null
   ajustes: false, guardado: "ok", detalleError: "", modoCancha: false
 };
 
@@ -4718,6 +4747,14 @@ function aplicarDeshacer() {
 }
 
 function marcarCambio() {
+  if (S.verAnio) {   // un año anterior solo se mira: se vuelve a lo guardado
+    S.datos = normalizar(JSON.parse(TEXTO_ANIO)); deshacer = null;
+    setTimeout(() => { pintar(); abrirModal(`<h3>${S.verAnio} es solo para ver</h3>
+      <p class="sub" style="margin:6px 0 12px">Ese año ya está cerrado, así que no se cambió nada.</p>
+      <div class="fila"><button class="btn btn-lleno" data-accion="volver-anio">Volver a ${anioCuenta()}</button>
+      <button class="btn" data-accion="cerrar-modal">Seguir viendo</button></div>`); }, 0);
+    return;
+  }
   /* Se recuerda a qué curso pertenece el cambio: si se cambia de curso antes de
      que alcance a guardar, los datos igual van a donde corresponden. */
   cursoPendiente = S.cursoId;
@@ -4815,8 +4852,20 @@ function marcarSubido(curso) {
 }
 
 /* Cuando otro dispositivo escribió en medio, se pregunta con cuál quedarse. */
+const ANIO_CONFLICTO = {};
 function avisarConflicto(cursoId) {
   const nombre = (CURSOS.find((c) => c.id === cursoId) || {}).nombre || cursoId;
+  if (ANIO_CONFLICTO[cursoId]) {
+    const viejo = anioDe(almacen.leerLocal(cursoId));
+    abrirModal(`
+    <h3>Ya empezaste ${ANIO_CONFLICTO[cursoId]}</h3>
+    <p class="sub" style="margin:6px 0 10px">En este equipo quedaron cambios de ${esc(nombre)} de ${viejo} que no habían subido.</p>
+    <div class="fila" style="flex-direction:column;gap:8px;align-items:stretch">
+      <button class="btn btn-ancho btn-lleno" data-accion="conflicto-anio" data-c="${cursoId}">Guardarlos en ${viejo}</button>
+      <button class="btn btn-ancho" data-accion="conflicto-traer" data-c="${cursoId}">Descartarlos</button>
+    </div>`);
+    return;
+  }
   abrirModal(`
     <h3>Hay otra versión de ${esc(nombre)}</h3>
     <p class="sub" style="margin:6px 0 10px">Este curso se modificó en otro dispositivo después de la última vez
@@ -4868,7 +4917,7 @@ async function probarServidor() {
   if (pendientes) {
     for (const c of Object.keys(leerPendientes())) {
       try {
-        const d = c === S.cursoId ? S.datos : await almacen.leerLocal(c);
+        const d = enVivo(c);
         if (d) await almacen.escribir(c, d);
         marcarSubido(c);
       } catch (e) { console.warn("No se pudo subir", c, e); }
@@ -4893,6 +4942,7 @@ function vigilarVueltaDelServidor() {
 }
 
 /* Sube en silencio todo lo que quedó en el equipo. Si otro equipo cambió un curso, pregunta por ese. */
+const enVivo = (c) => (c === S.cursoId && S.datos && !S.verAnio ? S.datos : almacen.leerLocal(c));
 let subiendoTodo = false;
 async function subirPendientes() {
   if (subiendoTodo || !S.sesion || S.cargando) return;
@@ -4900,7 +4950,7 @@ async function subirPendientes() {
   try {
     for (const c of Object.keys(leerPendientes())) {
       if (cursoPendiente === c) continue;
-      const d = c === S.cursoId && S.datos ? S.datos : almacen.leerLocal(c);
+      const d = enVivo(c);
       if (!d) { marcarSubido(c); continue; }
       try { await almacen.escribir(c, d); if (cursoPendiente !== c) marcarSubido(c); if (c === S.cursoId) S.guardado = "ok"; }
       catch (e) { marcarSinSubir(c, e.message); if (e.message === "conflicto") { if (!$("#capa-modal").innerHTML) avisarConflicto(c); break; } if (/fetch|network|red/i.test(e.message)) break; }
@@ -4914,7 +4964,7 @@ async function reintentarPendientes() {
   const fallaron = [];
   for (const c of cursos) {
     try {
-      const d = c === S.cursoId ? S.datos : await almacen.leerLocal(c);
+      const d = enVivo(c);
       if (!d) { marcarSubido(c); continue; }
       await almacen.escribir(c, d);
       marcarSubido(c);
@@ -4942,8 +4992,9 @@ function pintarEstado() {
     "sin-espacio": ["error", "No hay espacio para guardar"],
     error: ["error", "No se pudo guardar"]
   };
-  const pend = Object.keys(leerPendientes()).length;
+  const pend = S.verAnio ? 0 : Object.keys(leerPendientes()).length;
   let [cls, txt] = mapa[S.guardado] || mapa.ok;
+  if (S.verAnio) { cls = ""; txt = "Viendo " + S.verAnio; }
   if (pend && S.guardado !== "guardando") { cls = "error"; txt = `${pend} curso${pend > 1 ? "s" : ""} sin subir`; }
   /* Con cursos pendientes el indicador se vuelve tocable: antes el aviso salía
      aquí pero el botón para reintentar estaba escondido en Ajustes, así que no
@@ -4960,6 +5011,142 @@ function pintarEstado() {
   c.innerHTML = `<span class="punto ${cls}"></span><span>${esc(txt)}</span>${pend ? `<span class="flecha-reintentar">↻</span>` : ""}`;
 }
 
+/* ===== Años anteriores =====
+   Al empezar un año, cada curso se copia tal cual a su fila "anio-2026-c5" y solo cuando esa copia
+   está comprobada en la cuenta se prepara el curso para el año nuevo. */
+let TEXTO_ANIO = "";
+const filaAnio = (y, c) => `anio-${y}-${c}`;
+async function leerAnio(y, c) {
+  const u = await usuarioActual();
+  if (!u) throw new Error("Hace falta conexión para ver años anteriores.");
+  const { data, error } = await sb.from(TABLA).select("contenido").eq("user_id", u.id).eq("curso_id", filaAnio(y, c)).maybeSingle();
+  if (error) throw new Error("Hace falta conexión para ver años anteriores.");
+  return data && data.contenido ? normalizar({ ...data.contenido, anio: y }) : { ...cursoVacio(c), anio: y };
+}
+const leerVista = (c) => (S.verAnio ? leerAnio(S.verAnio, c) : almacen.leer(c));
+async function verAnio(y) {
+  if (datosPendientes) { clearTimeout(temporizador); await guardar(); }
+  S.verAnio = y; deshacer = null; S.volverA = null;
+  await cargarCurso(S.cursoId);
+}
+const anioSiguiente = () => anioCuenta() + 1;
+/* Se puede preparar el año nuevo desde diciembre. */
+const sePuedeEmpezar = () => { const d = new Date(), y = anioSiguiente(); return y <= d.getFullYear() || (d.getMonth() === 11 && y === d.getFullYear() + 1); };
+function tarjetaAnioHTML() {
+  const y = anioCuenta();
+  return `<div class="tarjeta">
+    <h2>Año escolar ${y}</h2>
+    <p class="sub" style="margin:4px 0 12px">${sePuedeEmpezar() ? `Cuando termines ${y}, empieza ${y + 1} aquí. Todo lo de ${y} queda guardado para verlo.` : `En diciembre podrás preparar ${y + 1} desde aquí.`}</p>
+    <div class="fila">
+      ${sePuedeEmpezar() ? `<button class="btn btn-mini btn-lleno" data-accion="anio-nuevo">Empezar ${y + 1}</button>` : ""}
+      <button class="btn btn-mini" data-accion="anios-ver">Ver años anteriores</button>
+    </div>
+  </div>`;
+}
+function avisoAnioHTML() {
+  if (S.verAnio) return `<div class="aviso aviso-local no-imprimir"><b>Estás viendo ${S.verAnio}.</b> Es solo para ver e imprimir.
+      <button class="btn btn-mini btn-lleno" data-accion="volver-anio">Volver a ${anioCuenta()}</button></div>`;
+  if (S.sesion && S.datos && anioCuenta() < anioEscolar()) return `<div class="aviso aviso-local no-imprimir"><b>Tus cursos siguen en ${anioCuenta()}.</b> Empieza ${anioSiguiente()} para partir con planillas limpias.
+      <button class="btn btn-mini btn-lleno" data-accion="anio-nuevo">Empezar ${anioSiguiente()}</button></div>`;
+  return "";
+}
+function pedirAnioNuevo() {
+  const y = anioCuenta();
+  if (!S.sesion) { abrirModal(`<h3>Entra con tu cuenta</h3><p class="sub" style="margin:6px 0 12px">Lo de ${y} se guarda en tu cuenta antes de empezar ${y + 1}. Entra con conexión e intenta de nuevo.</p><div class="fila"><button class="btn btn-lleno" data-accion="cerrar-modal">Entendido</button></div>`); return; }
+  abrirModal(`<h3>Empezar ${y + 1}</h3>
+    <p class="sub" style="margin:6px 0 12px">Vale para los ocho cursos. Las planillas de ${y} quedan guardadas completas, con sus notas, y puedes verlas e imprimirlas cuando quieras.</p>
+    <label class="campo"><span>Nóminas</span><select id="anio-nomina">
+      <option value="suben">Suben de curso (1° pasa a 2°)</option>
+      <option value="iguales">Dejar las nóminas como están ahora</option>
+      <option value="vacias">Empezar con nóminas vacías</option></select></label>
+    <label class="campo"><span>Listas de cotejo y escalas</span><select id="anio-listas">
+      <option value="si">Conservarlas en cada curso, sin marcas</option>
+      <option value="no">Empezar sin listas</option></select></label>
+    <p class="sub" id="anio-aviso" style="margin:0 0 12px">Después revisa cada nómina: los números de lista cambian con los estudiantes nuevos.</p>
+    <div class="fila"><button class="btn btn-lleno" data-accion="anio-empezar" data-y="${y + 1}">Empezar ${y + 1}</button>
+      <button class="btn" data-accion="cerrar-modal">Cancelar</button></div>`);
+}
+/* Texto con las claves ordenadas: la base devuelve los campos en otro orden. */
+const textoFijo = (x) => JSON.stringify(x, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((q) => [q, v[q]])) : v));
+/* La misma lista, sin nada de los estudiantes del año anterior. */
+function listaLimpia(e, n, adecuaciones) {
+  const x = JSON.parse(JSON.stringify(e));
+  ["marcas", "datos", "estado", "obs", "medidas", "seguimientoFoco"].forEach((k) => delete x[k]);
+  x.id = idNuevo(); x.fecha = hoy(); x.ade = Array.from({ length: n }, (_, i) => (adecuaciones[i] || []).slice());
+  return x;
+}
+let cambiandoAnio = false;
+async function empezarAnio(y, nominas, conListas, btn) {
+  if (cambiandoAnio) return;
+  cambiandoAnio = true; const viejo = y - 1, rotulo = btn.textContent;
+  const di = (t) => { const p = $("#anio-aviso"); if (p) p.textContent = t; };
+  btn.disabled = true; btn.textContent = "Guardando " + viejo + "…";
+  try {
+    if (datosPendientes) { clearTimeout(temporizador); await guardar(); }
+    await subirPendientes();
+    const u = await usuarioActual();
+    if (!u || Object.keys(leerPendientes()).length) throw new Error("Hay cambios que todavía no suben a tu cuenta. Espera a tener buena señal e intenta de nuevo.");
+    const ids = CURSOS.map((c) => c.id), sinRed = "Se cortó la conexión. No se perdió nada: intenta de nuevo.";
+    const traer = async (lista) => { const { data, error } = await sb.from(TABLA).select("curso_id, contenido, actualizado").eq("user_id", u.id).in("curso_id", lista); if (error) throw new Error(sinRed); const o = {}; (data || []).forEach((f) => { o[f.curso_id] = f; }); return o; };
+    const poner = async (id, contenido) => { const sello = new Date().toISOString(), { error } = await sb.from(TABLA).upsert({ user_id: u.id, curso_id: id, contenido, actualizado: sello }, { onConflict: "user_id,curso_id" }); if (error) throw new Error(sinRed); return sello; };
+    /* 1. Copiar el año que termina. Si un intento anterior quedó a medias, lo ya convertido no se toca. */
+    const vivos = await traer(ids), porCopiar = ids.filter((c) => vivos[c] && vivos[c].contenido && anioDe(vivos[c].contenido) < y);
+    for (const c of porCopiar) await poner(filaAnio(viejo, c), vivos[c].contenido);
+    /* 2. Comprobar que cada copia quedó igual antes de cambiar nada */
+    const copias = await traer(ids.map((c) => filaAnio(viejo, c)));
+    for (const c of porCopiar) { const k = copias[filaAnio(viejo, c)]; if (!k || textoFijo(k.contenido) !== textoFijo(vivos[c].contenido)) throw new Error("La copia de " + viejo + " no quedó completa. No se cambió nada: intenta de nuevo."); }
+    /* 3. Preparar el año nuevo */
+    btn.textContent = "Preparando " + y + "…";
+    const de = (c) => { const k = copias[filaAnio(viejo, c)]; return k ? normalizar(k.contenido) : null; };
+    for (let i = 0; i < ids.length; i++) {
+      const c = ids[i];
+      if (vivos[c] && vivos[c].contenido && anioDe(vivos[c].contenido) >= y) continue;
+      const nom = nominas === "vacias" ? null : nominas === "iguales" ? de(c) : i ? de(ids[i - 1]) : null;
+      const roster = nom ? nom.roster : [], adecuaciones = nom ? nom.adecuaciones : [];
+      const antes = conListas ? de(c) : null;
+      const utiles = antes ? antes.evaluaciones.filter((e) => e.criterios.some((k) => k.texto.trim() || k.indicadores.some((q) => q.texto.trim()))) : [];
+      const listas = utiles.length ? utiles.map((e) => listaLimpia(e, roster.length, adecuaciones)) : cursoVacio(c).evaluaciones;
+      const nuevo = normalizar({ anio: y, roster, adecuaciones, evaluaciones: listas });
+      const sello = await poner(c, nuevo);
+      guardarLocal(PREFIJO + c, JSON.stringify(nuevo)); anotarVersion(c, sello);
+    }
+    localStorage.setItem(CLAVE_ANIO, String(y));
+    S.verAnio = null; deshacer = null; S.pestana = "curso"; S.guardado = "ok";
+    await cargarCurso(S.cursoId);
+    abrirModal(`<h3>Listo, ya estás en ${y}</h3>
+      <p class="sub" style="margin:6px 0 12px">${nominas === "suben" ? "Cada curso trae a los estudiantes del curso anterior. En 1° falta escribir la nómina. " : ""}Revisa los nombres y números de lista de cada curso antes de evaluar. Lo de ${viejo} está en "Ver años anteriores".</p>
+      <div class="fila"><button class="btn btn-lleno" data-accion="cerrar-modal">Revisar nóminas</button></div>`);
+  } catch (e) { btn.disabled = false; btn.textContent = rotulo; di(e.message); const p = $("#anio-aviso"); if (p) p.style.color = "var(--falta)"; }
+  finally { cambiandoAnio = false; }
+}
+async function listarAnios(btn) {
+  const u = await usuarioActual(), actual = anioCuenta();
+  const r = u ? await sb.from(TABLA).select("curso_id").eq("user_id", u.id).like("curso_id", "anio-%") : { error: true };
+  if (r.error) { abrirModal(`<h3>Años anteriores</h3><p class="sub" style="margin:6px 0 12px">Entra con tu cuenta y con conexión para verlos.</p><div class="fila"><button class="btn btn-lleno" data-accion="cerrar-modal">Entendido</button></div>`); return; }
+  const ys = [...new Set((r.data || []).map((f) => +f.curso_id.split("-")[1]))].filter((y) => y < actual).sort((a, b) => b - a);
+  const reabrible = ys.includes(actual - 1) && CURSOS.every((c) => { const d = almacen.leerLocal(c.id); return !d || (anioDe(d) === actual && !d.evaluaciones.some((e) => e.marcas.flat(2).some(Boolean) || e.datos.flat(2).some(Boolean) || e.obs.some(Boolean) || e.estado.some(Boolean))); });
+  abrirModal(`<h3>Años anteriores</h3>
+    ${ys.length ? `<p class="sub" style="margin:6px 0 10px">Se abren para ver e imprimir.</p>${ys.map((y) => `<button class="btn btn-ancho" style="margin-bottom:6px" data-accion="ver-anio" data-y="${y}">Ver ${y}</button>`).join("")}` : `<p class="sub" style="margin:6px 0 10px">Todavía no hay. Cuando empieces ${actual + 1}, lo de ${actual} quedará aquí.</p>`}
+    ${reabrible ? `<button class="btn btn-ancho" style="margin-bottom:6px" data-accion="anio-deshacer" data-y="${actual - 1}">Me equivoqué: volver a ${actual - 1}</button>` : ""}
+    <button class="btn btn-ancho" data-accion="cerrar-modal">Cerrar</button>`);
+}
+/* Solo se ofrece mientras el año nuevo no tenga nada evaluado. */
+async function reabrirAnio(y) {
+  const u = await usuarioActual(), mal = () => alert("No se pudo volver. Revisa tu conexión e intenta de nuevo.");
+  if (!u) return mal();
+  if (datosPendientes) { clearTimeout(temporizador); await guardar(); }
+  const { data, error } = await sb.from(TABLA).select("curso_id, contenido").eq("user_id", u.id).in("curso_id", CURSOS.map((c) => filaAnio(y, c.id)));
+  if (error || !data || !data.length) return mal();
+  for (const c of CURSOS) {
+    const k = data.find((f) => f.curso_id === filaAnio(y, c.id)), d = k ? { ...k.contenido, anio: y } : { ...cursoVacio(c.id), anio: y }, sello = new Date().toISOString();
+    const r = await sb.from(TABLA).upsert({ user_id: u.id, curso_id: c.id, contenido: d, actualizado: sello }, { onConflict: "user_id,curso_id" });
+    if (r.error) return mal();
+    guardarLocal(PREFIJO + c.id, JSON.stringify(d)); anotarVersion(c.id, sello); marcarSubido(c.id);
+  }
+  localStorage.setItem(CLAVE_ANIO, String(y));
+  S.verAnio = null; deshacer = null; await cargarCurso(S.cursoId);
+}
+
 /* ===== Carga de curso ===== */
 let turnoCarga = 0;
 async function cargarCurso(id) {
@@ -4969,14 +5156,16 @@ async function cargarCurso(id) {
   S.criterioActivo = 0; S.alumnoActivo = 0; S.ajustes = false;
   try { localStorage.setItem(PREFIJO + "ultimoCurso", id); } catch {}
   pintar();
-  let datos, error = "";
-  try { datos = await almacen.leer(id); }
+  let datos, error = "", texto = "";
+  if (S.sesion && !localStorage.getItem(CLAVE_ANIO)) { await actualizarAnio(); if (turno !== turnoCarga) return; }
+  try { if (S.verAnio) { datos = await leerAnio(S.verAnio, id); texto = JSON.stringify(datos); } else datos = await almacen.leer(id); }
   catch (e) { error = e.message; datos = cursoVacio(id); }
   if (turno !== turnoCarga) return;   // ya se eligió otro curso: esta respuesta llegó tarde
-  S.datos = datos; S.errorCarga = error;
+  S.datos = datos; S.errorCarga = error; if (S.verAnio) TEXTO_ANIO = texto || JSON.stringify(datos);
   S.cargando = false;
   S.guardado = S.sesion && !leerPendientes()[id] ? "ok" : S.guardado;
   pintar();
+  if (S.sesion && !S.verAnio && !error) actualizarAnio().then((cambio) => { if (cambio && !$("#capa-modal").innerHTML && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || "")) pintar(); });
   if (S.sesion && !error && Object.keys(leerPendientes()).length) setTimeout(subirPendientes, 800);
 }
 
@@ -5064,7 +5253,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 356 },
 };
-const VERSION_APP = "v264";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v265";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "a4");
 
@@ -6452,7 +6641,8 @@ function vistaApp() {
       <button class="btn btn-mini btn-lleno" data-accion="respaldo-todo">Respaldar ahora</button>
       <button class="btn btn-mini" data-accion="posponer-respaldo">Después</button>
     </div>` : ""}
-    ${avisoBuzonHTML()}
+    ${avisoAnioHTML()}
+    ${S.verAnio ? "" : avisoBuzonHTML()}
     ${S.errorCarga ? `<div class="aviso">No se pudieron traer los datos guardados. ${esc(S.errorCarga)}</div>` : ""}
     ${S.volverA ? `<button class="btn btn-volver no-imprimir" data-accion="volver">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
@@ -8424,6 +8614,8 @@ function vistaCurso() {
     </div>
   </div>
 
+  ${S.verAnio ? "" : tarjetaAnioHTML()}
+
   <div class="tarjeta">
     <h2>Respaldo</h2>
     <label class="campo" style="max-width:280px"><span>Tamaño de hoja</span>
@@ -8724,7 +8916,7 @@ document.addEventListener("click", async (evt) => {
          a entrar sola en cuanto el servidor contestara. */
       if (relojServidor) { clearInterval(relojServidor); relojServidor = null; }
       S.servidorCaido = false;
-      S.sesion = null; S.sinCuenta = false; S.datos = null; pintar();
+      S.sesion = null; S.sinCuenta = false; S.datos = null; S.verAnio = null; pintar();
     });
     return;
   }
@@ -9850,6 +10042,19 @@ document.addEventListener("click", async (evt) => {
   if (a === "excel") { cerrarModal(); await exportarExcel(); return; }
   if (a === "cambiar-logo") { pedirLogo(); return; }
   if (a === "quitar-logo") { localStorage.removeItem(CLAVE_LOGO); pintar(); return; }
+  if (a === "conflicto-anio") {
+    const c = btn.dataset.c, d = almacen.leerLocal(c); btn.disabled = true;
+    const u = await usuarioActual();
+    const r = u && d ? await sb.from(TABLA).upsert({ user_id: u.id, curso_id: filaAnio(anioDe(d), c), contenido: d, actualizado: new Date().toISOString() }, { onConflict: "user_id,curso_id" }) : { error: true };
+    if (r.error) { btn.disabled = false; alert("No se pudo guardar. Revisa tu conexión e intenta de nuevo."); return; }
+    cerrarModal(); marcarSubido(c); S.guardado = "ok"; await cargarCurso(c); return;
+  }
+  if (a === "volver-anio") { cerrarModal(); await verAnio(null); return; }
+  if (a === "ver-anio") { cerrarModal(); await verAnio(+btn.dataset.y); return; }
+  if (a === "anio-nuevo") { pedirAnioNuevo(); return; }
+  if (a === "anio-empezar") { await empezarAnio(+btn.dataset.y, $("#anio-nomina").value, $("#anio-listas").value === "si", btn); return; }
+  if (a === "anios-ver") { await listarAnios(btn); return; }
+  if (a === "anio-deshacer") { const y = +btn.dataset.y; confirmar(`${y} volverá a ser tu año actual, tal como estaba. Se quitan las nóminas y listas que preparaste para ${y + 1}.`, () => reabrirAnio(y)); return; }
   if (a === "conflicto-traer") {
     const c = btn.dataset.c;
     cerrarModal(); marcarSubido(c);
@@ -9862,7 +10067,7 @@ document.addEventListener("click", async (evt) => {
     const c = btn.dataset.c;
     cerrarModal();
     try {
-      await almacen.escribir(c, c === S.cursoId ? S.datos : almacen.leerLocal(c), true);
+      await almacen.escribir(c, enVivo(c), true);
       marcarSubido(c); S.guardado = "ok";
     } catch (e) { S.guardado = "error"; S.detalleError = e.message; }
     pintar();
@@ -10552,7 +10757,7 @@ async function compararEntreCursos() {
   for (const c of CURSOS) {
     let datos;
     if (c.id === S.cursoId) datos = S.datos;
-    else { try { datos = await almacen.leer(c.id); } catch { datos = almacen.leerLocal(c.id); } }
+    else { try { datos = await leerVista(c.id); } catch { datos = S.verAnio ? null : almacen.leerLocal(c.id); } }
     if (!datos) continue;
     datos.evaluaciones.forEach((e) => {
       const k = clave(e.nombre);
@@ -11511,10 +11716,10 @@ async function descargarRespaldoTotal() {
   const fallos = [];
   for (const c of CURSOS) {
     if (c.id === S.cursoId) { paquete.cursos[c.id] = S.datos; continue; }
-    try { paquete.cursos[c.id] = await almacen.leer(c.id); }
+    try { paquete.cursos[c.id] = await leerVista(c.id); }
     catch (e) { fallos.push(c.nombre); }
   }
-  descargar(`respaldo-completo-${hoy()}.json`, JSON.stringify(paquete, null, 2), "application/json");
+  descargar(`respaldo-completo-${S.verAnio ? S.verAnio + "-" : ""}${hoy()}.json`, JSON.stringify(paquete, null, 2), "application/json");
   anotarRespaldo();
   if (fallos.length) abrirModal(`<h3>Respaldo descargado</h3>
     <p class="sub" style="margin:6px 0 0">No se pudo leer: ${esc(fallos.join(", "))}. El resto quedó guardado.</p>
@@ -11530,6 +11735,9 @@ function pedirRestaurar() {
     lector.onload = () => {
       try {
         const j = JSON.parse(lector.result);
+        const deAnio = Math.max(...(j && j.cursos ? Object.values(j.cursos) : [j.datos || j]).map(anioDe));
+        if (S.verAnio) { alert("Vuelve primero al año actual."); return; }
+        if (deAnio < anioCuenta()) { alert(`Ese respaldo es de ${deAnio} y tus cursos ya están en ${anioCuenta()}.`); return; }
         if (j && j.cursos) {                       // respaldo completo
           const cuales = CURSOS.filter((c) => j.cursos[c.id]);
           confirmar(`Se reemplazarán los datos de ${cuales.length} cursos: ${cuales.map((c) => c.label).join(", ")}.`, async () => {
