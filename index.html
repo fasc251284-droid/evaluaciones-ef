@@ -3445,7 +3445,10 @@ const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) =>
    mañana. */
 const hoy = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const fechaLarga = (f) => { if (!f) return "sin fecha"; const [a, m, d] = f.split("-"); return `${d}/${m}/${a}`; };
-const num1 = (n) => (n === null || n === undefined ? "—" : n.toFixed(1).replace(".", ","));
+/* Redondeo a la décima como en el libro: 5,35 → 5,4 y 3,95 → 4,0. El 1e-9 evita que quede
+   una décima abajo por cómo guarda los decimales el computador. */
+const redondeoNota = (x) => Math.round(x * 10 + 1e-9) / 10;
+const num1 = (n) => (n === null || n === undefined ? "—" : redondeoNota(n).toFixed(1).replace(".", ","));
 const idNuevo = () => "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 /* ===== Escala de notas =====
@@ -3808,11 +3811,7 @@ async function borrarDelBuzon(x) {
 
 async function asegurarXLSXImportacion() {
   if (window.XLSX) return window.XLSX;
-  await new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
-    s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
-  });
+  await cargarGuion(GUION_EXCEL);
   return window.XLSX;
 }
 
@@ -4527,7 +4526,8 @@ let sbListo = (async () => {
        detenida en "verificando sesión". Si no llega en 8 segundos se sigue sin
        servidor: se trabaja en el equipo y se sincroniza después. */
     const m = await Promise.race([
-      import("https://esm.sh/@supabase/supabase-js@2"),
+      cargarGuion("../lib/supabase-2.120.0.js").then(() => window.supabase)
+        .catch(() => import("https://esm.sh/@supabase/supabase-js@2")),
       new Promise((_, rechazar) => setTimeout(() => rechazar(new Error("tardó demasiado")), 8000)),
     ]);
     sb = m.createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -4586,22 +4586,57 @@ async function usuarioActual() {
   } catch { return null; }
 }
 
+const instante = (t) => { const v = Date.parse(t || ""); return Number.isFinite(v) ? v : 0; };
+/* ¿Hay algo escrito en este curso, o es la planilla en blanco que se crea al abrir? */
+const tieneTrabajo = (d) => !!d && (d.roster.some((n) => n.trim()) || d.evaluaciones.length > 1 ||
+  d.evaluaciones.some((e) => e.criterios.some((c) => c.texto.trim() || c.indicadores.some((x) => x.texto.trim()))));
+
+/* Un mismo equipo puede usarlo más de un profesor: las planillas de una cuenta nunca se muestran
+   ni se suben en otra. Lo que la anterior no alcanzó a subir se guarda aparte y vuelve cuando
+   esa persona entre de nuevo. */
+const CLAVE_DUENO = PREFIJO + "dueno";
+function entrarComo(u) {
+  const antes = localStorage.getItem(CLAVE_DUENO) || "";
+  if (antes !== u.id) {
+    if (antes) {
+      const p = leerPendientes(), copia = {};
+      Object.keys(p).forEach((c) => { const v = localStorage.getItem(PREFIJO + c); if (v !== null) copia[c] = { v, visto: versionVista(c), p: p[c] }; });
+      if (Object.keys(copia).length && !guardarLocal(PREFIJO + "guardado:" + antes, JSON.stringify(copia))) return false;
+      CURSOS.map((c) => c.id).concat("versiones", "pendientes", "docente", "gemini", "buzonAgregados").forEach((k) => localStorage.removeItem(PREFIJO + k));
+      S.datos = null; deshacer = null; BUZON = []; datosPendientes = null; cursoPendiente = null; clearTimeout(temporizador);
+      try {
+        const mia = JSON.parse(localStorage.getItem(PREFIJO + "guardado:" + u.id) || "null");
+        if (mia) { Object.entries(mia).forEach(([c, x]) => { guardarLocal(PREFIJO + c, x.v); anotarVersion(c, x.visto); marcarSinSubir(c, x.p.motivo); }); localStorage.removeItem(PREFIJO + "guardado:" + u.id); }
+      } catch {}
+    } else CURSOS.forEach((c) => { /* lo hecho sin cuenta: queda por subir, no se pisa */
+      if (!versionVista(c.id) && tieneTrabajo(almacen.leerLocal(c.id))) marcarSinSubir(c.id, "sin-sesion"); });
+    guardarLocal(CLAVE_DUENO, u.id);
+  }
+  S.sesion = u; S.sinCuenta = false; S.errorIngreso = "";
+  return true;
+}
+
 const almacen = {
+  /* Regla de oro: lo que se marcó sin señal y todavía no sube NUNCA se reemplaza por lo del
+     servidor. Se abre lo de este equipo y, si el servidor también cambió, la app pregunta. */
   async leer(cursoId) {
     const u = await usuarioActual();
     if (u) {
       const { data, error } = await sb.from(TABLA).select("contenido, actualizado")
         .eq("user_id", u.id).eq("curso_id", cursoId).maybeSingle();
-      if (!error && data && data.contenido) {
-        try { localStorage.setItem(PREFIJO + cursoId, JSON.stringify(data.contenido)); } catch {}
+      const local = almacen.leerLocal(cursoId);
+      if (error) { if (local) { S.sinRed = true; return local; } throw new Error(error.message); }
+      S.sinRed = false;
+      if (local && leerPendientes()[cursoId]) return local;
+      if (data && data.contenido) {
+        guardarLocal(PREFIJO + cursoId, JSON.stringify(data.contenido));
         anotarVersion(cursoId, data.actualizado);
         return normalizar(data.contenido);
       }
-      if (error) throw new Error(error.message);
+      if (local) { if (tieneTrabajo(local)) marcarSinSubir(cursoId, "nuevo"); return local; }
+      return cursoVacio(cursoId);
     }
-    const local = localStorage.getItem(PREFIJO + cursoId);
-    if (local) { try { return normalizar(JSON.parse(local)); } catch {} }
-    return cursoVacio(cursoId);
+    return almacen.leerLocal(cursoId) || cursoVacio(cursoId);
   },
   /* Lo guardado en este equipo, sin consultar al servidor. */
   leerLocal(cursoId) {
@@ -4618,10 +4653,10 @@ const almacen = {
     // Si el servidor cambió después de la última vez que leímos, otro
     // dispositivo escribió en medio: no se pisa sin preguntar.
     if (!forzar) {
-      const { data } = await sb.from(TABLA).select("actualizado")
+      const { data, error } = await sb.from(TABLA).select("actualizado")
         .eq("user_id", u.id).eq("curso_id", cursoId).maybeSingle();
-      const visto = versionVista(cursoId);
-      if (data && data.actualizado && visto && data.actualizado > visto) {
+      if (error) throw new Error(error.message);
+      if (data && data.actualizado && instante(data.actualizado) !== instante(versionVista(cursoId))) {
         const e = new Error("conflicto");
         e.cursoId = cursoId; e.enServidor = data.actualizado;
         throw e;
@@ -4692,18 +4727,31 @@ function marcarCambio() {
   clearTimeout(temporizador);
   temporizador = setTimeout(guardar, 700);
 }
-async function guardar() {
+/* Si la app se cierra o pasa al fondo antes de guardar, lo último marcado queda igual en el equipo. */
+function asegurarEnEquipo() {
+  if (!datosPendientes) return;
+  if (guardarLocal(PREFIJO + cursoPendiente, JSON.stringify(datosPendientes))) marcarSinSubir(cursoPendiente, "pendiente");
+}
+window.addEventListener("pagehide", asegurarEnEquipo);
+document.addEventListener("visibilitychange", () => { if (document.hidden) asegurarEnEquipo(); });
+
+/* De a una subida por vez: dos seguidas se confundían con un cambio hecho en otro equipo. */
+let filaGuardado = Promise.resolve();
+function guardar() { return (filaGuardado = filaGuardado.then(guardarAhora, guardarAhora)); }
+async function guardarAhora() {
+  if (!datosPendientes) return;
   const curso = cursoPendiente || S.cursoId;
   const datos = datosPendientes || S.datos;
   cursoPendiente = null; datosPendientes = null;
   if (!datos) return;
   S.guardado = "guardando"; S.detalleError = ""; pintarEstado();
   try {
+    marcarSinSubir(curso, "pendiente");
     await almacen.escribir(curso, datos);
     /* Si subió al servidor pero no cupo en el equipo, los datos están a salvo
        igual: se avisa sin alarmar. */
     S.guardado = sinEspacioLocal ? "solo-servidor" : "ok";
-    marcarSubido(curso);
+    if (cursoPendiente !== curso) marcarSubido(curso);   // si marcó algo más mientras subía, sigue pendiente
   } catch (e) {
     if (e.message === "sin-espacio") {
       S.guardado = "sin-espacio";
@@ -4813,8 +4861,7 @@ async function probarServidor() {
 
   if (relojServidor) { clearInterval(relojServidor); relojServidor = null; }
   S.servidorCaido = false;
-  S.sesion = u;
-  S.sinCuenta = false;
+  entrarComo(u);
 
   const pendientes = Object.keys(leerPendientes()).length;
   try { await cargarCurso(S.cursoId); } catch (e) { console.warn(e); }
@@ -4828,6 +4875,8 @@ async function probarServidor() {
     }
   }
   pintar();
+  const quedan = Object.keys(leerPendientes());
+  if (quedan.length) { avisarConflicto(quedan[0]); return; }
   abrirModal('<h3>Volvió la conexión</h3>'
     + '<p class="sub" style="margin:6px 0 0">'
     + (pendientes
@@ -4843,6 +4892,21 @@ function vigilarVueltaDelServidor() {
   window.addEventListener("online", probarServidor);
 }
 
+/* Sube en silencio todo lo que quedó en el equipo. Si otro equipo cambió un curso, pregunta por ese. */
+let subiendoTodo = false;
+async function subirPendientes() {
+  if (subiendoTodo || !S.sesion || S.cargando) return;
+  subiendoTodo = true;
+  try {
+    for (const c of Object.keys(leerPendientes())) {
+      if (cursoPendiente === c) continue;
+      const d = c === S.cursoId && S.datos ? S.datos : almacen.leerLocal(c);
+      if (!d) { marcarSubido(c); continue; }
+      try { await almacen.escribir(c, d); if (cursoPendiente !== c) marcarSubido(c); if (c === S.cursoId) S.guardado = "ok"; }
+      catch (e) { marcarSinSubir(c, e.message); if (e.message === "conflicto") { if (!$("#capa-modal").innerHTML) avisarConflicto(c); break; } if (/fetch|network|red/i.test(e.message)) break; }
+    }
+  } finally { subiendoTodo = false; pintarEstado(); }
+}
 async function reintentarPendientes() {
   const p = leerPendientes();
   const cursos = Object.keys(p);
@@ -4854,7 +4918,9 @@ async function reintentarPendientes() {
       if (!d) { marcarSubido(c); continue; }
       await almacen.escribir(c, d);
       marcarSubido(c);
-    } catch (e) { fallaron.push(CURSOS.find((x) => x.id === c)?.nombre || c); }
+    } catch (e) {
+      if (e.message === "conflicto") { pintar(); avisarConflicto(c); return; }
+      fallaron.push(CURSOS.find((x) => x.id === c)?.nombre || c); }
   }
   pintar();
   abrirModal(fallaron.length
@@ -4895,16 +4961,23 @@ function pintarEstado() {
 }
 
 /* ===== Carga de curso ===== */
+let turnoCarga = 0;
 async function cargarCurso(id) {
   if (datosPendientes) { clearTimeout(temporizador); await guardar(); }
+  const turno = ++turnoCarga;
   S.cursoId = id; S.cargando = true; S.errorCarga = ""; S.evalIdx = 0;
   S.criterioActivo = 0; S.alumnoActivo = 0; S.ajustes = false;
   try { localStorage.setItem(PREFIJO + "ultimoCurso", id); } catch {}
   pintar();
-  try { S.datos = await almacen.leer(id); }
-  catch (e) { S.errorCarga = e.message; S.datos = cursoVacio(id); }
+  let datos, error = "";
+  try { datos = await almacen.leer(id); }
+  catch (e) { error = e.message; datos = cursoVacio(id); }
+  if (turno !== turnoCarga) return;   // ya se eligió otro curso: esta respuesta llegó tarde
+  S.datos = datos; S.errorCarga = error;
   S.cargando = false;
+  S.guardado = S.sesion && !leerPendientes()[id] ? "ok" : S.guardado;
   pintar();
+  if (S.sesion && !error && Object.keys(leerPendientes()).length) setTimeout(subirPendientes, 800);
 }
 
 /* =========================================================
@@ -4991,7 +5064,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 356 },
 };
-const VERSION_APP = "v263";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v264";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "a4");
 
@@ -5844,16 +5917,19 @@ function emparejarFilas(tabla, anchos) {
    servicios que las convierten a módulo fallan a veces. El trabajador de
    servicio las guarda en caché, así que sólo la primera vez hace falta
    internet. */
-const CDN_PDF = "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js";
-const CDN_LIENZO = "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+const CDN_PDF = ["../lib/jspdf-2.5.2.js", "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"];
+const CDN_LIENZO = ["../lib/html2canvas-1.4.1.js", "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"];
+const GUION_EXCEL = ["../lib/xlsx-0.18.5.js", "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"];
 let cargandoHerramientasPdf = null;
 
+/* Las piezas viven en este mismo sitio: así funcionan aunque la red del colegio bloquee las páginas externas. */
 function cargarGuion(url) {
+  if (Array.isArray(url)) return url.reduce((p, u) => p.catch(() => cargarGuion(u)), Promise.reject());
   return new Promise((listo, falla) => {
     const g = document.createElement("script");
     g.src = url;
     g.onload = () => listo();
-    g.onerror = () => falla(new Error("no se pudo descargar una pieza necesaria"));
+    g.onerror = () => { g.remove(); falla(new Error("no se pudo descargar una pieza necesaria")); };
     document.head.appendChild(g);
   });
 }
@@ -6602,16 +6678,15 @@ function estadisticas(ev) {
   for (const i of activos) {
     if (ev.estado[i]) { ausentes++; continue; }
     const r = resultado(ev, i);
-    if (esSeguimientoFoco(ev)) {
-      if (r.marcados > 0) { puntaje += r.puntaje; maximo += total; }
-    } else { puntaje += r.puntaje; maximo += total; }
+    /* Solo quienes ya tienen alguna marca: contar en cero a los que faltan por evaluar bajaba el logro del curso. */
+    if (r.marcados > 0) { puntaje += r.puntaje; maximo += total; }
     if (r.sinMarca > 0) sinEvaluar++;
     if (r.marcados > 0 && r.sinMarca === 0) evaluados++;
     if (r.nota !== null) notas.push(r.nota);
   }
   return { puntaje, maximo, sinEvaluar, ausentes, evaluados, presentes: Math.max(0, n - ausentes),
     logro: maximo ? Math.round((puntaje / maximo) * 100) : null,
-    prom: notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null };
+    prom: notas.length ? redondeoNota(notas.reduce((a, b) => a + b, 0) / notas.length) : null };
 }
 
 function codigosOA(ev) {
@@ -7443,12 +7518,12 @@ function datosConsolidado() {
     const val = notas.filter((x) => x !== null);
     let sum = 0, pesos = 0;
     notas.forEach((n, k) => { if (n === null) return; const w = pesoDe(evs[k]); sum += n * w; pesos += w; });
-    return { nom, notas, val, prom: pesos > 0 ? sum / pesos : null };
+    return { nom, notas, val, prom: pesos > 0 ? redondeoNota(sum / pesos) : null };
   });
   const proms = filas.map((f) => f.prom).filter((x) => x !== null);
   return {
     evs, filas,
-    promCurso: proms.length ? proms.reduce((a, b) => a + b, 0) / proms.length : null,
+    promCurso: proms.length ? redondeoNota(proms.reduce((a, b) => a + b, 0) / proms.length) : null,
     aprob: proms.filter((x) => x >= 4).length, conNota: proms.length
   };
 }
@@ -7467,7 +7542,7 @@ function fichaDe(i) {
     nombre: S.datos.roster[i] || "—",
     items,
     conObs: items.filter((x) => x.obs).length,
-    prom: pesos > 0 ? sum / pesos : null
+    prom: pesos > 0 ? redondeoNota(sum / pesos) : null
   };
 }
 
@@ -7741,9 +7816,6 @@ function notaLibro(x) {
   if (!Number.isFinite(v) || v < 2 || v > 7) return null;
   return Math.round(v * 10) / 10;
 }
-/* Redondeo a la décima como en el libro: 5,45 → 5,5. El 1e-9 evita que
-   5,45 quede en 5,4 por cómo guarda los decimales el computador. */
-const redondeoNota = (x) => Math.round(x * 10 + 1e-9) / 10;
 
 function normalizarLibro(l) {
   if (!l || typeof l !== "object") return null;
@@ -8543,7 +8615,7 @@ document.addEventListener("click", async (evt) => {
             : `No se pudo entrar: ${error.message}`);
       pintar(); return;
     }
-    S.sesion = data.user; S.errorIngreso = ""; await cargarCurso(S.cursoId); revisarBuzon(); return;
+    entrarComo(data.user); await cargarCurso(S.cursoId); revisarBuzon(); return;
   }
   /* Recuperar la contraseña sin salir de la app: Supabase envía un correo con
      un enlace para ponerla de nuevo. Antes había que entrar a su panel desde
@@ -8595,7 +8667,7 @@ document.addEventListener("click", async (evt) => {
     cerrarModal();
     // Ya queda con sesión iniciada: se carga el curso y a trabajar.
     const u = await usuarioActual();
-    if (u) { S.sesion = u; S.errorIngreso = ""; await cargarCurso(S.cursoId); }
+    if (u) { entrarComo(u); await cargarCurso(S.cursoId); }
     else pintar();
     return;
   }
@@ -8621,7 +8693,7 @@ document.addEventListener("click", async (evt) => {
       pintar(); return;
     }
     if (data && data.session) {               // sin confirmación por correo: entra directo
-      S.sesion = data.user; S.errorIngreso = ""; await cargarCurso(S.cursoId); revisarBuzon(); return;
+      entrarComo(data.user); await cargarCurso(S.cursoId); revisarBuzon(); return;
     }
     if (!data || !data.user) {                // respuesta vacía: no inventes que se creó
       S.errorIngreso = "El servidor respondió sin crear la cuenta. Inténtalo de nuevo en un momento.";
@@ -8646,6 +8718,7 @@ document.addEventListener("click", async (evt) => {
   if (a === "sin-cuenta") { S.sinCuenta = true; await cargarCurso(S.cursoId); return; }
   if (a === "salir") {
     confirmar("Vas a cerrar la sesión en este equipo.", async () => {
+      if (datosPendientes) { clearTimeout(temporizador); await guardar(); }
       if (sb) await sb.auth.signOut();
       /* Cerrar sesión a propósito apaga la vigilancia: si no, la app volvería
          a entrar sola en cuanto el servidor contestara. */
@@ -10495,7 +10568,7 @@ async function compararEntreCursos() {
       hallados.push({
         curso: c, lista: e, roster: datos.roster, evaluados: cont,
         pct: cont ? Math.round((suma / cont) * 100) : null,
-        prom: notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null,
+        prom: notas.length ? redondeoNota(notas.reduce((a, b) => a + b, 0) / notas.length) : null,
         bajo4: notas.filter((x) => x < 4).length
       });
     });
@@ -11349,11 +11422,7 @@ async function exportarExcel() {
   let XLSX = null;
   try {
     if (!window.XLSX) {
-      await new Promise((res, rej) => {
-        const s = document.createElement("script");
-        s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
-        s.onload = res; s.onerror = rej; document.head.appendChild(s);
-      });
+      await cargarGuion(GUION_EXCEL);
     }
     XLSX = window.XLSX;
   } catch { XLSX = null; }
@@ -11498,11 +11567,12 @@ function pedirRestaurar() {
   }
   vigilarDeslizamiento();
   vigilarDeslizarIndicador();
-  window.addEventListener("online", () => { if (Object.keys(leerPendientes()).length) guardar(); });
+  window.addEventListener("online", subirPendientes);
   pintar();
   await sbListo;
   const u = await usuarioActual();
-  S.sesion = u; S.verificando = false;
+  if (u) entrarComo(u);
+  S.verificando = false;
 
   /* Sin usuario hay dos causas muy distintas. Si este equipo nunca inició
      sesión, corresponde la pantalla de ingreso. Pero si ya la tenía —o si la
