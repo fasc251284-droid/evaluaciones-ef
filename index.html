@@ -32,8 +32,14 @@
   /* Escala tipográfica. Antes había 28 tamaños sueltos; ahora son estos.
      --t-micro queda sólo para rótulos girados y textos dentro de gráficos,
      donde el alto está limitado y no cabe nada mayor. */
-  --t-micro:10px; --t-xs:12px; --t-sm:13px; --t-base:14px;
-  --t-md:15px; --t-lg:17px; --t-xl:21px; --t-2xl:27px;
+  /* Toda la letra de la app sale de aquí y se multiplica por --esc, que el
+     profesor cambia en Ajustes. Las bases suben un punto: 42 estilos
+     distintos estaban en 12 px o menos y no se leían al aire libre. */
+  --esc:1;
+  --t-micro:calc(11px * var(--esc)); --t-xs:calc(13px * var(--esc));
+  --t-sm:calc(14px * var(--esc));    --t-base:calc(15px * var(--esc));
+  --t-md:calc(16px * var(--esc));    --t-lg:calc(18px * var(--esc));
+  --t-xl:calc(22px * var(--esc));    --t-2xl:calc(28px * var(--esc));
 
   --r:12px; --r-s:8px;
   --curva:cubic-bezier(.22,.61,.36,1);
@@ -719,7 +725,7 @@ th.col-fija{background:var(--surface-2); z-index:3}
 .rot-crit{display:inline-block; background:rgba(255,255,255,.2); border-radius:5px; padding:1px 5px; margin-right:4px; font-family:var(--mono); font-size:var(--t-micro)}
 .btn-mas{margin-left:6px; border:1px solid rgba(255,255,255,.5); background:transparent; color:#fff; border-radius:6px; width:22px; height:22px; font-size:var(--t-base); line-height:1}
 .planilla .th-ind{border-left:1px solid rgba(255,255,255,.18); padding:5px 6px; min-width:112px}
-.planilla .rot-crit{font-size:var(--t-micro)}
+.planilla .rot-crit{font-size:var(--t-xs)}
 .planilla .th-ind input{
   width:100%; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3);
   color:#fff; font-size:var(--t-xs); padding:5px 6px; border-radius:6px; text-align:center;
@@ -2134,7 +2140,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 .planilla-marcar table thead th.th-lnl{background:var(--cab2)!important; font-size:13.5px; padding:5px 2px; text-align:center}
 .planilla-marcar table .th-grupo{border-left:1px solid var(--cabl); text-align:left; padding:9px 0}
 .planilla-marcar .tit-crit{position:sticky; left:160px; display:inline-block; box-sizing:border-box; padding:0 8px; max-width:calc(100vw - 234px); font-size:13px; line-height:1.35; font-weight:800; text-align:center; white-space:normal}
-.planilla-marcar .rot-crit{background:rgba(255,255,255,.22)!important; color:#fff!important; font-weight:800; font-size:12px; padding:1px 7px}
+.planilla-marcar .rot-crit{background:rgba(255,255,255,.22)!important; color:#fff!important; font-weight:800; font-size:var(--t-xs); padding:1px 7px}
 .planilla-marcar .btn-mas{width:30px; height:30px; font-size:17px; font-weight:800; border-radius:8px; vertical-align:middle}
 .planilla-marcar table .th-ind{border-left:1px solid var(--cabl); padding:8px 6px; min-width:148px; text-align:center}
 .planilla-marcar .crece{display:grid; align-items:center; width:100%; min-width:136px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.4); border-radius:9px; overflow:hidden}
@@ -2143,8 +2149,8 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 .planilla-marcar .th-ind .crece textarea{height:100%; min-height:42px; resize:none; overflow:hidden; background:transparent; color:#fff; border-radius:9px}
 .planilla-marcar .crece textarea::placeholder{color:rgba(255,255,255,.75)}
 .planilla-marcar .th-ind .crece textarea:focus{background:#fff; color:#10384f; outline:none; box-shadow:none}
-.planilla-marcar .th-ind .pts-pill{font-size:12.5px; font-weight:800; margin:6px auto 0; padding:1px 10px}
-.planilla-marcar .btn-todos{min-width:64px; min-height:34px; margin:6px 0 0; font-size:14px; font-weight:800; border-radius:8px}
+.planilla-marcar .th-ind .pts-pill{font-size:var(--t-xs); font-weight:800; margin:6px auto 0; padding:1px 10px}
+.planilla-marcar .btn-todos{min-width:64px; min-height:36px; margin:6px 0 0; font-size:var(--t-sm); font-weight:800; border-radius:8px}
 .planilla-marcar .cas{display:flex; align-items:center; justify-content:center; margin:0 auto; vertical-align:middle}
 .planilla-marcar td{vertical-align:middle; text-align:center} .planilla-marcar td.izq{text-align:left}
 .planilla-marcar .raya{color:var(--soft)}
@@ -2173,10 +2179,10 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
   /* Recortar a dos líneas sin romper el position:sticky de este título:
      con display:-webkit-box el elemento se pegaba y el texto desaparecía. */
   .planilla-marcar .tit-crit{
-    font-size:14px; line-height:1.3; font-weight:700;
+    font-size:var(--t-sm); line-height:1.3; font-weight:700;
     max-height:2.6em; overflow:hidden;
   }
-  .planilla-marcar thead tr:first-child>th[rowspan]{font-size:13.5px}
+  .planilla-marcar thead tr:first-child>th[rowspan]{font-size:var(--t-sm)}
 
   /* El cuadro del indicador: menos aire y como mucho tres líneas. Al tocarlo
      para editarlo se abre entero, que es cuando de verdad hay que leerlo. */
@@ -2193,7 +2199,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
   .planilla-marcar .th-ind .crece i{max-height:88px; overflow:hidden}
   .planilla-marcar .th-ind .crece:focus-within i{max-height:none}
   .planilla-marcar .th-ind .crece i,
-  .planilla-marcar .th-ind .crece textarea{padding:5px 7px; font-size:14.5px; line-height:1.3}
+  .planilla-marcar .th-ind .crece textarea{padding:5px 7px; font-size:var(--t-base); line-height:1.3}
   .planilla-marcar .th-ind .crece textarea{
     min-height:34px; max-height:88px; overflow:hidden;
   }
@@ -2213,9 +2219,9 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
     display:flex; align-items:center; justify-content:center; gap:7px; margin-top:5px;
   }
   .planilla-marcar .th-ind .pie-ind-v273 .pts-pill{margin:0; white-space:nowrap}
-  .planilla-marcar .th-ind .pie-ind-v273 .btn-todos{margin:0; min-height:30px; min-width:52px}
+  .planilla-marcar .th-ind .pie-ind-v273 .btn-todos{margin:0; min-height:36px; min-width:54px}
 
-  .planilla-marcar table thead th.th-lnl{padding:3px 2px; font-size:14.5px}
+  .planilla-marcar table thead th.th-lnl{padding:3px 2px; font-size:var(--t-base)}
 
   /* ---- 2. Las separaciones ----
      Antes solo había una raya tenue entre filas y nada vertical: con cuatro
@@ -2264,6 +2270,56 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
     border-color:rgba(255,255,255,.22);
   }
   :root[data-tema="oscuro"] .planilla-marcar tbody tr>td{border-bottom-color:rgba(255,255,255,.12)}
+}
+
+
+/* ===== v277 · Que se lea y se acierte ==================================
+   Tres cosas: la letra sube de piso, los botones quedan todos del mismo
+   alto, y lo que se toca deja de medir 26 o 30 px. */
+@media screen {
+  :root[data-letra="grande"]{--esc:1.12}
+  :root[data-letra="enorme"]{--esc:1.26}
+
+  /* El botón medía 31 px en Evaluar y 38 en el resto, con la misma clase.
+     Ahora todos parten de 40, que es lo que pide un dedo. */
+  .btn{min-height:40px; display:inline-flex; align-items:center; justify-content:center; gap:6px}
+  .btn.btn-mini{min-height:38px}
+
+  /* Controles de dentro de la tabla: 36 px. Más alto empujaría la lista de
+     estudiantes fuera de pantalla, y 30 era muy poco para acertarle. */
+  .btn-mas,.btn-obs{min-width:36px; min-height:36px}
+  .asis{min-width:36px; min-height:36px}
+  .btn-todos{min-height:34px}
+  /* El nombre en el consolidado abre las observaciones: medía 26 de alto. */
+  .obs-boton{min-height:36px; padding-top:5px; padding-bottom:5px}
+
+  /* El número de lista estaba en 10 px, el texto más chico de la app. */
+  .n-orden,.student-number-v152{font-size:var(--t-xs)}
+  .rot-crit{font-size:var(--t-xs)}
+
+  /* Con letra más grande, los rótulos en versalitas se apretaban. */
+  .rotulo-seccion,.modal-v148-seccion{letter-spacing:.04em}
+}
+
+
+@media screen {
+  /* Sueltos que seguían bajo el piso. */
+  .det-tarea summary .mono,.foco .mono{font-size:var(--t-sm)}
+  .planilla-marcar .btn-todos{min-height:36px}
+  /* Si el cuadro del indicador se mide en píxeles, con la letra grande el
+     texto ya no cabe: pasa a medirse en líneas. */
+  .planilla-marcar .th-ind .crece,
+  .planilla-marcar .th-ind .crece i,
+  .planilla-marcar .th-ind .crece textarea{max-height:4.5em}
+  .planilla-marcar .th-ind .crece:focus-within,
+  .planilla-marcar .th-ind .crece:focus-within i,
+  .planilla-marcar .th-ind .crece:focus-within textarea{max-height:none}
+}
+
+
+@media screen {
+  /* El número del indicador en Resumen heredaba 11 px del contenedor. */
+  .logro-item .rotulo .mono{font-size:var(--t-xs)}
 }
 
 </style>
@@ -5512,7 +5568,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v276";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v277";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -5539,6 +5595,10 @@ function medidasHoja(orientacion, margen) {
   };
 }
 const temaGuardado = () => localStorage.getItem(CLAVE_TEMA) || "auto";
+const CLAVE_LETRA = PREFIJO + "letra";
+const LETRAS = { normal: 1, grande: 1, enorme: 1 };
+const letraGuardada = () => (LETRAS[localStorage.getItem(CLAVE_LETRA)] ? localStorage.getItem(CLAVE_LETRA) : "normal");
+function aplicarLetra() { document.documentElement.dataset.letra = letraGuardada(); }
 
 function aplicarTema() {
   const elegido = temaGuardado();
@@ -7831,7 +7891,7 @@ function vistaResumen() {
     <div class="logro">
       ${logros.map((l) => `
         <div class="logro-item">
-          <div class="rotulo"><span><b class="mono" style="font-size:11px">${l.rot}</b> ${esc(l.texto)}</span><em>${l.pct === null ? "—" : l.pct + "%"}</em></div>
+          <div class="rotulo"><span><b class="mono">${l.rot}</b> ${esc(l.texto)}</span><em>${l.pct === null ? "—" : l.pct + "%"}</em></div>
           <div class="pista"><i class="${l.pct === null ? "" : l.pct < 60 ? "critica" : l.pct < 80 ? "baja" : ""}" style="width:${l.pct || 0}%"></i></div>
         </div>`).join("")}
     </div>
@@ -8836,8 +8896,8 @@ function vistaCurso() {
   <div class="seccion-v147 seccion-curso-v147">
   <div class="tarjeta panel-portada-v147">
     <h2>Nómina de ${esc(curso.nombre)}</h2>
-    <p class="sub" style="margin:2px 0 12px">${S.datos.roster.filter((n) => n.trim()).length} estudiantes
-      ${S.datos.roster.filter((n) => !n.trim()).length ? `· ${S.datos.roster.filter((n) => !n.trim()).length} casilleros en blanco` : ""}.
+    <p class="sub" style="margin:2px 0 12px">${S.datos.roster.filter((n) => n.trim()).length} estudiantes${
+      S.datos.roster.filter((n) => !n.trim()).length ? ` · ${S.datos.roster.filter((n) => !n.trim()).length} casilleros en blanco` : ""}.
       Los cambios se aplican a todas las listas del curso.</p>
     <div class="fila" style="margin-bottom:12px">
       <input type="text" id="nuevo-alumno" placeholder="Nombre y apellido" style="flex:1;min-width:150px">
@@ -8935,6 +8995,11 @@ function vistaCurso() {
       <button class="btn btn-mini" data-accion="cambiar-logo">Cambiar escudo</button>
       ${localStorage.getItem(CLAVE_LOGO) ? `<button class="btn btn-mini" data-accion="quitar-logo">Volver al original</button>` : ""}
     </div>
+    <label class="campo" style="max-width:230px"><span>Tamaño de la letra</span>
+      <select data-accion="letra">
+        ${[["normal", "Normal"], ["grande", "Grande"], ["enorme", "Muy grande"]]
+          .map(([v, t]) => `<option value="${v}" ${letraGuardada() === v ? "selected" : ""}>${t}</option>`).join("")}
+      </select></label>
     <label class="campo" style="max-width:230px"><span>Aspecto</span>
       <select data-accion="tema">
         ${[["auto", "Según el sistema"], ["claro", "Claro"], ["oscuro", "Oscuro"], ["sol", "Alto contraste (sol)"]]
@@ -10452,6 +10517,8 @@ document.addEventListener("change", (evt) => {
     }
     else if (a === "tema") {
       guardarLocal(CLAVE_TEMA, el.value); aplicarTema(); pintar(); return;    }
+    if (a === "letra") {
+      guardarLocal(CLAVE_LETRA, el.value); aplicarLetra(); pintar(); return;    }
     else if (a === "hoja") {
       guardarLocal(CLAVE_HOJA, el.value); pintar(); return;
     }
@@ -12015,6 +12082,7 @@ function pedirRestaurar() {
    ========================================================= */
 (async function iniciar() {
   aplicarTema();
+  aplicarLetra();
   /* Se descodifica el escudo desde ya: así la primera impresión tampoco
      tiene que esperarlo y se dispara dentro del toque del usuario. */
   precargarLogo();
