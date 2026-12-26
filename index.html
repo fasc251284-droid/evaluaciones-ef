@@ -920,7 +920,6 @@ th.col-fija{background:var(--surface-2); z-index:3}
      Basta con que la fila del encabezado no se parta por dentro. */
   /* Marca de versión en el membrete: diminuta y gris, sirve para saber de
      qué versión salió un PDF sin tener que abrir Ajustes. */
-  .sello-version{font-size:6px; color:#9fb3bd; letter-spacing:.02em}
   .hoja-impresion thead tr{break-inside:avoid}
   /* ---- Filas parejas ----
      Todas las celdas del cuerpo comparten alto mínimo, interlineado y relleno,
@@ -2010,6 +2009,89 @@ input.student-name-v152,select.student-name-v152{font-family:var(--body)!importa
 @keyframes barra-libro{from{background-position:200% 0}to{background-position:0 0}}
 :root[data-tema="oscuro"] .libro-tabla input.celda-libro.duda{background:#4a3d0f; color:#ffe08a}
 :root[data-tema="oscuro"] .aviso-duda-libro{background:#3a300c; border-color:#7a6320; color:#ffe7a3}
+
+/* ===== v267 · Que las tres pestañas se vean iguales ======================
+   Evaluar ya mostraba las cifras como una sola banda con jerarquía. Resumen
+   y Consolidado habían vuelto a las tarjetas de colores, y además quedaban
+   disparejas: "PROMEDIO DEL CURSO" y "LOGRO DEL CURSO" se partían en dos o
+   tres líneas y esa tarjeta crecía más que las otras. Aquí quedan las tres
+   iguales, con la primera cifra como la que manda. */
+@media screen {
+  .seccion-v147 .metricas{
+    grid-template-columns:1.2fr 1fr 1fr; gap:0;
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:var(--r); overflow:hidden; margin-top:12px;
+    box-shadow:0 1px 2px rgba(11,47,78,.05);
+  }
+  .seccion-v147 .metrica,
+  .seccion-v147 .metrica:nth-child(1),
+  .seccion-v147 .metrica:nth-child(2),
+  .seccion-v147 .metrica:nth-child(3),
+  .seccion-v147 .metrica:nth-child(4){
+    min-height:0; padding:11px 10px 12px; border:0; border-radius:0;
+    border-left:1px solid var(--line); background:var(--surface);
+    box-shadow:none; display:block; text-align:left;
+  }
+  .seccion-v147 .metrica:nth-child(1){
+    border-left:0; background:var(--pista, #0B2F4E);
+  }
+  .seccion-v147 .metrica b,
+  .seccion-v147 .metrica:nth-child(1) b,
+  .seccion-v147 .metrica:nth-child(2) b,
+  .seccion-v147 .metrica:nth-child(3) b,
+  .seccion-v147 .metrica:nth-child(4) b{
+    display:block; font-family:inherit; font-size:var(--t-xl); line-height:1.05;
+    font-weight:800; letter-spacing:-.025em; color:var(--pista, #0B2F4E);
+    font-variant-numeric:tabular-nums; order:2;
+  }
+  .seccion-v147 .metrica:nth-child(1) b{color:#fff; font-size:var(--t-2xl)}
+  .seccion-v147 .metrica:nth-child(2) b{color:var(--logro)}
+  /* El rótulo va arriba, en una línea, y ya no empuja el alto de la tarjeta. */
+  .seccion-v147 .metrica span{
+    display:block; margin:0 0 3px; font-size:var(--t-xs); font-weight:600;
+    color:var(--soft); letter-spacing:0; text-transform:none;
+  }
+  .seccion-v147 .metrica:nth-child(1) span{color:#9DBBD2}
+  @media(max-width:620px){
+    .seccion-v147 .metricas{grid-template-columns:1.25fr 1fr 1fr}
+    .seccion-v147 .metrica,
+    .seccion-v147 .metrica:nth-child(1),
+    .seccion-v147 .metrica:nth-child(2),
+    .seccion-v147 .metrica:nth-child(3),
+    .seccion-v147 .metrica:nth-child(4){min-height:0; padding:10px 8px 11px}
+    .seccion-v147 .metrica b{font-size:var(--t-lg)}
+    .seccion-v147 .metrica:nth-child(1) b{font-size:var(--t-xl)}
+  }
+  /* Con cuatro cifras la banda se parte en dos filas parejas, no en 2+1+1. */
+  .seccion-v147 .metricas:has(.metrica:nth-child(4)){grid-template-columns:repeat(2,1fr)}
+  .seccion-v147 .metricas:has(.metrica:nth-child(4)) .metrica:nth-child(3){border-left:0}
+  .seccion-v147 .metricas:has(.metrica:nth-child(4)) .metrica:nth-child(3),
+  .seccion-v147 .metricas:has(.metrica:nth-child(4)) .metrica:nth-child(4){
+    border-top:1px solid var(--line);
+  }
+
+  /* --- La tabla del consolidado avisa que sigue hacia el lado ---
+     La columna del promedio queda fuera de pantalla y nada lo indicaba. */
+  .envoltura-tabla{position:relative}
+  .envoltura-tabla::after{
+    content:""; position:absolute; top:0; right:0; bottom:0; width:26px;
+    pointer-events:none; opacity:0; transition:opacity .2s ease;
+    background:linear-gradient(to right, rgba(255,255,255,0), rgba(16,43,56,.13));
+  }
+  .envoltura-tabla.hay-mas-v266::after{opacity:1}
+  :root[data-tema="oscuro"] .envoltura-tabla::after{
+    background:linear-gradient(to right, rgba(0,0,0,0), rgba(0,0,0,.4));
+  }
+
+  /* El encabezado de la tabla quedaba en 2,5 de contraste sobre el azul
+     pálido: por debajo de lo legible. */
+  .envoltura-tabla thead th{color:#2c4454}
+
+  /* Borrar a un estudiante es lo único que no se deshace, y era el botón
+     más chico de la nómina (28 px de ancho). */
+  .btn-mini.btn-peligro{min-width:40px; min-height:40px}
+}
+
 </style>
 </head>
 <body>
@@ -5256,7 +5338,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v266";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v267";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -6580,6 +6662,20 @@ function refrescarMarca(ev, i, j, q) {
   relojResumen = setTimeout(pintar, 700);
 }
 
+
+/* ---- v267 · Avisar que la tabla sigue hacia el lado ----
+   En el consolidado la columna del promedio queda fuera de pantalla y nada
+   lo indicaba: el profesor no sabía que había más. */
+function marcarTablasAnchas() {
+  document.querySelectorAll(".envoltura-tabla").forEach((z) => {
+    z.classList.toggle("hay-mas-v266", z.scrollWidth - z.clientWidth - z.scrollLeft > 6);
+  });
+}
+document.addEventListener("scroll", (e) => {
+  if (e.target && e.target.classList && e.target.classList.contains("envoltura-tabla")) marcarTablasAnchas();
+}, true);
+window.addEventListener("resize", marcarTablasAnchas);
+
 function pintar() {
   if (impresionEnCurso) { repintarTrasImpresion = true; return; }
   document.body.classList.toggle("modo-cancha-activo", !!S.modoCancha);
@@ -6592,6 +6688,7 @@ function pintar() {
   ajustarTodos();
   vigilarCabecera();
   pintarEstado();
+  marcarTablasAnchas();
 }
 
 function vistaIngreso() {
@@ -7555,9 +7652,9 @@ function vistaResumen() {
     <h2>${esc(ev.nombre)}</h2>
     <p class="sub" style="margin:2px 0 12px">${fechaLarga(ev.fecha)} · ${esc((CURSOS.find((c) => c.id === S.cursoId) || {}).nombre)} · ${esEscala(ev) ? "escala de apreciación" : totalIndicadores(ev) + " indicadores"} · ${puntajeTotal(ev)} pts</p>
     <div class="metricas">
-      <div class="metrica"><b>${num1(e.prom)}</b><span>PROMEDIO</span></div>
-      <div class="metrica"><b>${notas.length ? Math.round((aprob / notas.length) * 100) + "%" : "—"}</b><span>SOBRE 4,0</span></div>
-      <div class="metrica"><b>${e.logro === null ? "—" : e.logro + "%"}</b><span>LOGRO DEL CURSO</span></div>
+      <div class="metrica"><b>${num1(e.prom)}</b><span>Promedio</span></div>
+      <div class="metrica"><b>${notas.length ? Math.round((aprob / notas.length) * 100) + "%" : "—"}</b><span>Sobre 4,0</span></div>
+      <div class="metrica"><b>${e.logro === null ? "—" : e.logro + "%"}</b><span>Logro</span></div>
     </div>
     ${e.ausentes ? `<p class="sub" style="margin:10px 0 0">${e.ausentes} estudiante${e.ausentes > 1 ? "s" : ""} sin evaluar por inasistencia.</p>` : ""}
     ${e.sinEvaluar ? `<p class="sub" style="margin:4px 0 0">${e.sinEvaluar} con indicadores sin marcar.</p>` : ""}
@@ -7931,9 +8028,9 @@ function vistaConsolidado() {
     <p class="sub" style="margin:2px 0 12px">${evs.length} listas · promedio de las notas registradas por estudiante. Las listas donde estuvo ausente no se promedian.
       Toca el nombre de un estudiante para ver todas sus observaciones juntas.</p>
     <div class="metricas">
-      <div class="metrica"><b>${num1(promCurso)}</b><span>PROMEDIO DEL CURSO</span></div>
-      <div class="metrica"><b>${conNota ? Math.round((aprob / conNota) * 100) + "%" : "—"}</b><span>SOBRE 4,0</span></div>
-      <div class="metrica"><b>${evs.length}</b><span>LISTAS</span></div>
+      <div class="metrica"><b>${num1(promCurso)}</b><span>Promedio</span></div>
+      <div class="metrica"><b>${conNota ? Math.round((aprob / conNota) * 100) + "%" : "—"}</b><span>Sobre 4,0</span></div>
+      <div class="metrica"><b>${evs.length}</b><span>Listas</span></div>
     </div>
   </div>
   <div class="envoltura-tabla planilla">
@@ -8082,9 +8179,9 @@ function seccionLibroHTML() {
     <p class="sub" style="margin:2px 0 12px">${l.filas.length} estudiantes · ${l.columnas.length} ${l.columnas.length === 1 ? "nota" : "notas"} por estudiante.
       Toca una nota para corregirla; el promedio se recalcula solo.</p>
     <div class="metricas">
-      <div class="metrica"><b id="lb-m-curso">${num1(r.curso)}</b><span>PROMEDIO DEL CURSO</span></div>
-      <div class="metrica"><b id="lb-m-aprob">${r.conNota ? Math.round((r.aprob / r.conNota) * 100) + "%" : "—"}</b><span>SOBRE 4,0</span></div>
-      <div class="metrica"><b id="lb-m-notas">${r.notas}</b><span>NOTAS</span></div>
+      <div class="metrica"><b id="lb-m-curso">${num1(r.curso)}</b><span>Promedio</span></div>
+      <div class="metrica"><b id="lb-m-aprob">${r.conNota ? Math.round((r.aprob / r.conNota) * 100) + "%" : "—"}</b><span>Sobre 4,0</span></div>
+      <div class="metrica"><b id="lb-m-notas">${r.notas}</b><span>Notas</span></div>
     </div>
     ${dudas.size ? `<p class="aviso-duda-libro" id="lb-aviso-duda"><b>${dudas.size} ${dudas.size === 1 ? "nota" : "notas"} en amarillo:</b>
       no se leyeron con seguridad. Compáralas con el libro; al corregirlas o confirmarlas se quita el color.</p>` : ""}
