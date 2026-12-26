@@ -2429,6 +2429,25 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 }
 
 </style>
+<style id="pc">
+/* Computador: aprovecha el ancho de la pantalla. El teléfono no cambia. */
+@media screen and (min-width:1000px){
+  :root{--lado:216px; --act-pc:#0868a8; --sel-pc:#e4f0f8; --hov-pc:#f1f6f9; --linea-pc:#dde6ec}
+  button, select, summary, [role=button]{cursor:pointer}
+  .barra-inf{top:0!important; right:auto!important; left:0; bottom:0; width:var(--lado); max-width:none; margin:0; height:auto; display:flex!important; flex-direction:column; justify-content:flex-start; align-items:stretch; gap:4px;
+    padding:84px 12px 20px!important; border:0; border-right:1px solid var(--linea-pc); border-radius:0; background:#fff; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; z-index:29; }
+  .barra-inf .ir{flex:0 0 auto!important; width:100%; max-width:none; min-height:48px; margin:0; padding:6px 12px!important; display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; border-radius:12px; font-size:15px; font-weight:650; text-align:left; cursor:pointer}
+  .barra-inf .ir:hover{background:var(--hov-pc)}
+  .barra-inf .ir[aria-pressed="true"]{background:var(--sel-pc); color:var(--act-pc); box-shadow:none}
+  .barra-inf .ir::before, .barra-inf .ir::after{content:none!important}
+  body:not(.modo-cancha-activo) #raiz:has(> .barra-inf) > .envoltura{max-width:none!important; width:auto; margin:0 0 0 var(--lado)!important; padding:22px max(28px, calc((100vw - var(--lado) - 1180px)/2)) 40px!important}
+  .barra-inf .ir[aria-pressed="true"] svg{transform:none}
+  .barra-sup{padding-left:24px!important; padding-right:24px!important} .barra-sup .interior{max-width:none}
+  .barra-sup .escudo-barra + *{margin-left:4px} .barra-sup .interior::before{content:"Evaluaciones EF"; order:-1; font-size:19px; font-weight:800; margin:0 10px 0 4px} .barra-sup .escudo-barra{order:-2}
+  .barra-deshacer,.tira-voz-v252{left:calc(var(--lado) + 24px); right:24px; bottom:24px; max-width:720px; margin:0 auto}
+  .envoltura-tabla.planilla tbody td.izq, .envoltura-tabla.planilla thead th.izq{padding-left:12px!important}
+  body.modo-cancha-activo .barra-deshacer, body.modo-cancha-activo .tira-voz-v252{left:24px}}
+</style>
 </head>
 <body>
 <div id="raiz"></div>
@@ -5674,7 +5693,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v291";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v292";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
