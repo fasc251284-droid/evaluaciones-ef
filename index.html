@@ -2341,6 +2341,35 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
   .planilla-marcar tbody .student-name-v152{overflow-wrap:break-word}
 }
 
+
+@media screen {
+  /* ===== v279 · Si el texto no cabe en su cuadro, se achica hasta caber ====
+     Cortar el texto deja al profesor sin la información; achicarlo se la deja
+     entera. Vale para cualquier cuadro de alto fijo: se le pone
+     data-encajar y encajarTextos() hace el resto. */
+  .planilla-marcar .th-ind .crece{font-size:var(--t-base); line-height:1.3}
+  .planilla-marcar .th-ind .crece i,
+  .planilla-marcar .th-ind .crece textarea{font-size:inherit; line-height:inherit}
+  /* El alto deja de medirse en "em": si se midiera en em, al achicar la letra
+     se achicaría también el cuadro y no entraría nada más. */
+  .planilla-marcar .th-ind .crece,
+  .planilla-marcar .th-ind .crece i,
+  .planilla-marcar .th-ind .crece textarea{max-height:calc(98px * var(--esc))}
+  .planilla-marcar .th-ind .crece:focus-within,
+  .planilla-marcar .th-ind .crece:focus-within i,
+  .planilla-marcar .th-ind .crece:focus-within textarea{max-height:none}
+  /* Con el texto entero ya no hace falta el difuminado del final. */
+  .planilla-marcar .th-ind .crece.encajado-v279::after{display:none}
+}
+
+
+@media screen {
+  /* Aquí NO se aplica el encaje: el enunciado es largo y achicarlo lo dejaría
+     en 10 px y aun así cortado. Va legible y recortado a dos líneas, porque
+     completo ya está en la tarjeta de arriba de la tabla. */
+  .planilla-marcar .tit-crit{max-height:2.7em; overflow:hidden}
+}
+
 </style>
 </head>
 <body>
@@ -5587,7 +5616,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v278";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v279";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -6920,6 +6949,42 @@ document.addEventListener("scroll", (e) => {
 }, true);
 window.addEventListener("resize", marcarTablasAnchas);
 
+
+/* ---- v279 · Encajar el texto en cuadros de alto fijo ----
+   Busca el tamaño de letra más grande con el que el texto entra completo,
+   bajando de medio punto en medio punto hasta un piso legible. Si ni con el
+   piso entra, se deja ahí y el difuminado avisa que sigue. */
+const PISO_ENCAJE = 10.5;
+function encajarTextos(raiz) {
+  const cuadros = (raiz || document).querySelectorAll("[data-encajar]");
+  cuadros.forEach((caja) => {
+    const base = parseFloat(getComputedStyle(caja).getPropertyValue("--tam-base")) ||
+                 parseFloat(getComputedStyle(caja).fontSize) || 15;
+    let tam = base;
+    caja.style.fontSize = tam + "px";
+    const cabe = () => caja.scrollHeight <= caja.clientHeight + 1;
+    let vueltas = 0;
+    while (!cabe() && tam > PISO_ENCAJE && vueltas++ < 24) {
+      tam = Math.round((tam - 0.5) * 2) / 2;
+      caja.style.fontSize = tam + "px";
+    }
+    caja.classList.toggle("encajado-v279", cabe());
+    caja.dataset.tam = tam;
+  });
+  // Todos los cuadros de una misma tabla quedan con la misma letra: el más
+  // apretado manda. Si no, uno se vería grande al lado de otro chico.
+  const porTabla = new Map();
+  cuadros.forEach((c) => {
+    const t = c.closest("table") || document.body;
+    porTabla.set(t, Math.min(porTabla.get(t) ?? 99, parseFloat(c.dataset.tam) || 99));
+  });
+  cuadros.forEach((c) => {
+    const t = c.closest("table") || document.body;
+    const m = porTabla.get(t);
+    if (m && m < 99) c.style.fontSize = m + "px";
+  });
+}
+
 function pintar() {
   if (impresionEnCurso) { repintarTrasImpresion = true; return; }
   document.body.classList.toggle("modo-cancha-activo", !!S.modoCancha);
@@ -6933,6 +6998,7 @@ function pintar() {
   vigilarCabecera();
   pintarEstado();
   marcarTablasAnchas();
+  encajarTextos();
 }
 
 function vistaIngreso() {
@@ -7682,7 +7748,7 @@ function vistaPlanilla(ev) {
         </tr>
         <tr>
           ${ev.criterios.map((c, j) => c.indicadores.map((ind, q) => `<th ${esEscala(ev) ? "" : `colspan="2"`} class="th-ind">
-              <span class="crece">${cols.map((z) => `<i aria-hidden="true" data-k="${z.j}-${z.q}">${esc(z.ind.texto)} </i>`).join("")}<textarea rows="1" data-campo="indicador" data-j="${j}" data-q="${q}" placeholder="Indicador ${q + 1}">${esc(ind.texto)}</textarea></span>
+              <span class="crece" data-encajar>${cols.map((z) => `<i aria-hidden="true" data-k="${z.j}-${z.q}">${esc(z.ind.texto)} </i>`).join("")}<textarea rows="1" data-campo="indicador" data-j="${j}" data-q="${q}" placeholder="Indicador ${q + 1}">${esc(ind.texto)}</textarea></span>
               ${esEscala(ev) ? `<span class="pts-pill">1–${nNiveles(ev)}</span>`
                 : `<span class="pie-ind-v273"><span class="pts-pill">${ind.pts} ${Number(ind.pts) === 1 ? "pt" : "pts"}</span>
               <button class="btn-todos" data-accion="todos-marca" data-j="${j}" data-q="${q}" title="Marcar logrado a todo el curso">✓✓</button></span>`}
