@@ -2376,6 +2376,33 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
   .planilla-marcar .crit-corre-v280{display:inline; white-space:normal}
 }
 
+
+@media screen {
+  /* ===== v281 · El objetivo, fuera de la tabla =============================
+     Dentro del encabezado quedaba dibujado sobre 547 px, más ancho que la
+     pantalla, así que nunca se veía entero por mucho que se desplazara.
+     Aquí arriba ocupa el ancho de la pantalla y se lee completo de una vez;
+     en la tabla queda solo la etiqueta del OA, que sí cabe. */
+  .obj-criterio-v281{
+    margin:0 0 7px; padding:9px 11px; border-radius:var(--r-s);
+    background:var(--surface); border:1px solid var(--line);
+    border-left:4px solid var(--azul);
+    font-size:var(--t-sm); line-height:1.4; color:var(--ink);
+  }
+  .obj-criterio-v281 .rot-crit{margin-right:5px; vertical-align:baseline}
+  /* Ahora solo lleva la etiqueta y el +, así que se queda a la vista en el
+     borde izquierdo mientras la tabla corre: centrado sobre 547 px se iba
+     fuera de pantalla. */
+  .planilla-marcar .tit-crit{
+    position:sticky; left:6px; width:fit-content;
+    display:flex; align-items:center; justify-content:flex-start; gap:7px;
+    max-height:none; overflow:visible; white-space:nowrap;
+  }
+  .planilla-marcar .th-grupo{padding:4px 0}
+  :root[data-tema="oscuro"] .obj-criterio-v281{background:#15303f}
+}
+@media print { .obj-criterio-v281{display:none} }
+
 </style>
 </head>
 <body>
@@ -5622,7 +5649,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v280";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v281";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -7741,6 +7768,9 @@ function vistaPlanilla(ev) {
   cicla <b>P → A</b> (ausente) <b>→ J</b> (justificado). El botón <b>✎</b> agrega una observación. Con <b>+</b>
   agregas otro indicador al criterio, y el texto del encabezado se edita tocándolo.`}
   Escala automática al ${exigenciaValida(ev.exigencia)}%: <b>0</b> pts = 2,0 · <b>${ptsAprobacion(total, ev.exigencia).toString().replace(".", ",")}</b> pts = 4,0 · <b>${total}</b> pts = 7,0.</p>
+  ${ev.criterios.map((c, j) => `<p class="obj-criterio-v281">
+    <span class="rot-crit">${esc(c.oa || "Sin OA")}</span>
+    ${esc(c.objEval || c.texto || "Objetivo sin redactar")}</p>`).join("")}
   <div class="envoltura-tabla planilla planilla-marcar">
     <table>
       <thead>
@@ -7748,7 +7778,7 @@ function vistaPlanilla(ev) {
           <th class="izq col-fija" rowspan="3">ESTUDIANTE</th>
           <th rowspan="3">ASIS.</th>
           ${ev.criterios.map((c, j) => `<th class="th-grupo" colspan="${c.indicadores.length * (esEscala(ev) ? 1 : 2)}">
-            <div class="tit-crit"><span class="rot-crit">${esc(c.oa || "Sin OA")}</span> <span class="crit-ventana-v280"><span class="crit-corre-v280">${esc(c.objEval || c.texto || "Objetivo sin redactar")}</span></span>
+            <div class="tit-crit"><span class="rot-crit">${esc(c.oa || "Sin OA")}</span>
             <button class="btn-mas" data-accion="agregar-indicador" data-j="${j}" title="Agregar indicador" aria-label="Agregar indicador">+</button></div>
           </th>`).join("")}
           <th rowspan="3">PTS</th><th rowspan="3">NOTA</th><th rowspan="3">OBS</th>
