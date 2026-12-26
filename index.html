@@ -2378,30 +2378,31 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 
 
 @media screen {
-  /* ===== v281 · El objetivo, fuera de la tabla =============================
-     Dentro del encabezado quedaba dibujado sobre 547 px, más ancho que la
-     pantalla, así que nunca se veía entero por mucho que se desplazara.
-     Aquí arriba ocupa el ancho de la pantalla y se lee completo de una vez;
-     en la tabla queda solo la etiqueta del OA, que sí cabe. */
-  .obj-criterio-v281{
-    margin:0 0 7px; padding:9px 11px; border-radius:var(--r-s);
-    background:var(--surface); border:1px solid var(--line);
-    border-left:4px solid var(--azul);
-    font-size:var(--t-sm); line-height:1.4; color:var(--ink);
-  }
-  .obj-criterio-v281 .rot-crit{margin-right:5px; vertical-align:baseline}
-  /* Ahora solo lleva la etiqueta y el +, así que se queda a la vista en el
-     borde izquierdo mientras la tabla corre: centrado sobre 547 px se iba
-     fuera de pantalla. */
+  /* ===== v282 · El objetivo completo, revelándose al correr la tabla ======
+     Va dentro del encabezado, pero su ventana ocupa el ancho de la pantalla
+     en vez de los 150 px que quedaban después de la columna del nombre: con
+     150 px se leían cuatro palabras. La franja de arriba de la celda
+     ESTUDIANTE está vacía, así que la ventana se apoya ahí sin tapar nada. */
   .planilla-marcar .tit-crit{
-    position:sticky; left:6px; width:fit-content;
-    display:flex; align-items:center; justify-content:flex-start; gap:7px;
-    max-height:none; overflow:visible; white-space:nowrap;
+    position:sticky; left:0; z-index:5;
+    /* La celda del criterio empieza después del nombre y la asistencia: sin
+       este tiro hacia la izquierda, con la tabla sin correr el objetivo
+       arrancaba fuera de pantalla. */
+    margin-left:calc(-1 * (var(--anc-nom) + 44px));
+    width:calc(100vw - 30px); box-sizing:border-box; padding:0 4px;
+    display:flex; align-items:center; gap:7px;
+    max-height:none; overflow:visible; white-space:nowrap; text-align:left;
+  }
+  .planilla-marcar .tit-crit .rot-crit,
+  .planilla-marcar .tit-crit .btn-mas{flex:none}
+  .planilla-marcar .crit-ventana-v282{
+    flex:1 1 auto; min-width:0; overflow:hidden; display:block;
+  }
+  .planilla-marcar .crit-corre-v282{
+    display:block; white-space:nowrap; will-change:transform;
   }
   .planilla-marcar .th-grupo{padding:4px 0}
-  :root[data-tema="oscuro"] .obj-criterio-v281{background:#15303f}
 }
-@media print { .obj-criterio-v281{display:none} }
 
 </style>
 </head>
@@ -5649,7 +5650,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v281";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v282";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -6978,7 +6979,7 @@ function marcarTablasAnchas() {
   });
 }
 document.addEventListener("scroll", (e) => {
-  if (e.target && e.target.classList && e.target.classList.contains("envoltura-tabla")) marcarTablasAnchas();
+  if (e.target && e.target.classList && e.target.classList.contains("envoltura-tabla")) { marcarTablasAnchas(); correrObjetivos(); }
 }, true);
 window.addEventListener("resize", marcarTablasAnchas);
 
@@ -7019,6 +7020,23 @@ function encajarTextos(raiz) {
 }
 
 
+
+/* ---- v282 · El objetivo se revela al correr la tabla ----
+   La frase no cabe de una vez, así que avanza en proporción a lo que se
+   desplaza la tabla: al llegar a la última columna se terminó de leer. */
+function correrObjetivos() {
+  document.querySelectorAll(".envoltura-tabla.planilla").forEach((z) => {
+    const ventana = z.querySelector(".crit-ventana-v282");
+    const texto = z.querySelector(".crit-corre-v282");
+    if (!ventana || !texto) return;
+    const sobra = texto.scrollWidth - ventana.clientWidth;
+    if (sobra <= 0) { texto.style.transform = ""; return; }
+    const recorrido = z.scrollWidth - z.clientWidth;
+    const parte = recorrido > 0 ? Math.min(1, Math.max(0, z.scrollLeft / recorrido)) : 0;
+    texto.style.transform = `translateX(${-Math.round(sobra * parte)}px)`;
+  });
+}
+
 function pintar() {
   if (impresionEnCurso) { repintarTrasImpresion = true; return; }
   document.body.classList.toggle("modo-cancha-activo", !!S.modoCancha);
@@ -7033,6 +7051,7 @@ function pintar() {
   pintarEstado();
   marcarTablasAnchas();
   encajarTextos();
+  correrObjetivos();
 }
 
 function vistaIngreso() {
@@ -7768,9 +7787,6 @@ function vistaPlanilla(ev) {
   cicla <b>P → A</b> (ausente) <b>→ J</b> (justificado). El botón <b>✎</b> agrega una observación. Con <b>+</b>
   agregas otro indicador al criterio, y el texto del encabezado se edita tocándolo.`}
   Escala automática al ${exigenciaValida(ev.exigencia)}%: <b>0</b> pts = 2,0 · <b>${ptsAprobacion(total, ev.exigencia).toString().replace(".", ",")}</b> pts = 4,0 · <b>${total}</b> pts = 7,0.</p>
-  ${ev.criterios.map((c, j) => `<p class="obj-criterio-v281">
-    <span class="rot-crit">${esc(c.oa || "Sin OA")}</span>
-    ${esc(c.objEval || c.texto || "Objetivo sin redactar")}</p>`).join("")}
   <div class="envoltura-tabla planilla planilla-marcar">
     <table>
       <thead>
@@ -7778,7 +7794,7 @@ function vistaPlanilla(ev) {
           <th class="izq col-fija" rowspan="3">ESTUDIANTE</th>
           <th rowspan="3">ASIS.</th>
           ${ev.criterios.map((c, j) => `<th class="th-grupo" colspan="${c.indicadores.length * (esEscala(ev) ? 1 : 2)}">
-            <div class="tit-crit"><span class="rot-crit">${esc(c.oa || "Sin OA")}</span>
+            <div class="tit-crit"><span class="rot-crit">${esc(c.oa || "Sin OA")}</span><span class="crit-ventana-v282"><span class="crit-corre-v282">${esc(c.objEval || c.texto || "Objetivo sin redactar")}</span></span>
             <button class="btn-mas" data-accion="agregar-indicador" data-j="${j}" title="Agregar indicador" aria-label="Agregar indicador">+</button></div>
           </th>`).join("")}
           <th rowspan="3">PTS</th><th rowspan="3">NOTA</th><th rowspan="3">OBS</th>
