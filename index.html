@@ -1191,6 +1191,32 @@ th.col-fija{background:var(--surface-2); z-index:3}
 :root[data-tema="oscuro"] .btn-peligro-suave-v145{background:#352321!important;border-color:#74453f!important;color:#f1a59d!important}
 @media(max-width:520px){.seguimiento-admin-v145{grid-template-columns:1fr}.seguimiento-admin-v145 .btn{width:100%}}
 
+/* v290 · El objetivo vive FUERA de la tabla, en su propia barra. Dentro de la
+   tabla había que recolocarlo en cada evento de desplazamiento, y en el iPhone
+   esos eventos llegan tarde durante el deslizamiento con inercia: el cuadro iba
+   un fotograma por detrás y se asomaba fuera de sus límites. Aquí no se
+   desplaza nunca; al correr la tabla solo cambia qué criterio muestra. */
+.barra-obj-v290{
+  position:sticky; top:58px; z-index:24;
+  margin:0 0 10px; padding:9px 12px;
+  background:linear-gradient(135deg,#063f70,#0874b9); color:#fff;
+  border-radius:14px; box-shadow:0 7px 20px rgba(6,63,112,.22);
+  display:flex; gap:9px; align-items:flex-start;
+}
+.barra-obj-v290:empty, .barra-obj-v290[hidden]{display:none}
+.obj-oa-v290{
+  flex:0 0 auto; align-self:flex-start; margin-top:1px;
+  background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.38);
+  border-radius:999px; padding:3px 9px; font-weight:800;
+  font-size:var(--t-xs); white-space:nowrap;
+}
+.obj-txt-v290{
+  flex:1 1 auto; min-width:0;
+  font-size:var(--t-sm); line-height:1.3; font-weight:650; text-align:left;
+  /* Sin tope de alto: la barra crece lo que haga falta. Está fuera de la
+     tabla, así que el objetivo se lee entero y a tamaño normal, sin achicar
+     la letra ni cortar nada. */
+}
 .cancha-cab{position:sticky;top:58px;z-index:24;margin:0 0 10px;background:linear-gradient(135deg,#063f70,#0874b9);color:#fff;border-radius:14px;padding:11px 12px;box-shadow:0 7px 20px rgba(6,63,112,.22)}
 .cancha-cab .cancha-linea{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center}
 .cancha-cab .cancha-icon{width:46px;height:46px;border-radius:11px;background:#fff;display:grid;place-items:center;padding:4px}
@@ -2394,33 +2420,26 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
      no gastarla, la etiqueta del OA viaja dentro del propio texto y el
      botón + se ancla al extremo derecho del criterio. */
   .planilla-marcar .th-grupo{position:relative}
-  /* Mismo cuadro que los indicadores: fondo claro, borde y esquinas
-     redondeadas. Así el texto aparece y desaparece en los bordes del cuadro
-     y no cortado por el borde de la pantalla. */
+  /* v290 · El objetivo salió de aquí a su propia barra, encima de la tabla.
+     En el encabezado del criterio queda solo el código del OA: corto,
+     centrado y quieto dentro de sus columnas, sin nada que recolocar al
+     desplazar y, por tanto, sin nada que pueda sobresalir. */
   .planilla-marcar .tit-crit{
-    /* La posición la lleva correrObjetivos(), no position:sticky: sticky se
-       suelta al acabarse su celda y el texto terminaba dibujado encima de
-       los estudiantes. */
-    position:relative; z-index:5;
-    background:rgba(255,255,255,.14);
+    position:static; width:auto; max-width:calc(100% - 44px);
+    background:rgba(255,255,255,.16);
     border:1px solid rgba(255,255,255,.4);
-    border-radius:9px;
-    /* Ancho de partida; correrObjetivos() lo ajusta al ancho real de la
-       tabla en cuanto pinta. */
-    width:calc(100vw - var(--anc-nom) - var(--anc-asis) - 24px);
-    box-sizing:border-box; padding:5px 8px;
-    display:block; max-height:none; overflow:hidden;
-    white-space:nowrap; text-align:left;
+    border-radius:999px;
+    box-sizing:border-box; padding:4px 11px;
+    display:inline-block; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; text-align:center;
+    font-size:var(--t-xs); font-weight:800;
   }
+  .planilla-marcar .th-grupo{text-align:center}
   .planilla-marcar .btn-mas-grupo{
-    position:absolute; right:5px; top:50%; transform:translateY(-50%); z-index:6;
+    /* Por debajo de la columna fija de nombres (z-index 2), para que no pueda
+       quedar dibujado encima de los estudiantes. */
+    position:absolute; right:5px; top:50%; transform:translateY(-50%); z-index:1;
   }
-  /* v286 · El texto ya no se mueve con transform dentro de una ventana con
-     overflow: Safari en iPhone no recorta de forma fiable un hijo movido con
-     transform dentro de una celda de tabla, y el objetivo se salía del cuadro.
-     Ahora correrObjetivos() escribe solo el trozo de texto que cabe, así que
-     por construcción no puede sobrar nada. */
-  .planilla-marcar .crit-txt{display:block; white-space:nowrap}
   .planilla-marcar .th-grupo{padding:5px 0 6px}
 }
 
@@ -5670,7 +5689,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v289";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v290";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -7084,80 +7103,50 @@ function trozoQueCabe(txt, desde, ancho) {
 }
 
 function correrObjetivos() {
-  document.querySelectorAll(".envoltura-tabla.planilla").forEach((z) => {
+  document.querySelectorAll(".envoltura-tabla.planilla.planilla-marcar").forEach((z) => {
+    const barra = z.parentElement && z.parentElement.querySelector(".barra-obj-v290");
+    if (!barra) return;
+    let objs = [];
+    try { objs = JSON.parse(barra.dataset.objs || "[]"); } catch (_) { objs = []; }
+    if (!objs.length) { barra.hidden = true; return; }
+    barra.hidden = false;
+
     const fila = z.querySelector("tbody tr");
-    if (!fila || fila.children.length < 2) return;
+    if (!fila || !fila.children.length) return;
     // Donde empiezan los indicadores: después de las columnas que se quedan
-    // fijas al desplazar. No se dan por supuestas dos: se miden las que de
-    // verdad están fijas, porque la de asistencia no siempre lo está.
+    // fijas al desplazar. Se miden las que de verdad están fijas.
     let ancla = 0;
     for (const celda of fila.children) {
       if (getComputedStyle(celda).position !== "sticky") break;
       ancla += celda.offsetWidth;
     }
     if (!ancla) ancla = fila.children[0].offsetWidth;
-
-    // Si el navegador deja rebotar, scrollLeft se sale de rango y los cuadros
-    // saltan durante el rebote: se acota a los límites reales.
     const desplaz = Math.max(0, Math.min(z.scrollLeft, z.scrollWidth - z.clientWidth));
 
-    // Quién ocupa el cuadro: el criterio que más se ve en la zona visible. Así
-    // el cuadro nunca queda vacío, ni siquiera al final de la tabla, donde el
-    // centro cae sobre las columnas de puntaje y nota.
-    const cajas = Array.from(z.querySelectorAll(".tit-crit"));
-    let dueno = null, mejor = 0;
-    cajas.forEach((c) => {
-      const t = c.closest("th");
-      if (!t) return;
-      const visto = Math.min(t.offsetLeft + t.offsetWidth, desplaz + z.clientWidth)
-                  - Math.max(t.offsetLeft, desplaz + ancla);
-      if (visto > mejor) { mejor = visto; dueno = c; }
-    });
+    // Manda el criterio que más superficie ocupa en la zona visible, así la
+    // barra nunca queda vacía, ni al final de la tabla.
+    const grupos = Array.from(z.querySelectorAll("th.th-grupo"));
+    let cual = 0, mejor = -1;
+    grupos.forEach((th, k) => {
+      const visto = Math.min(th.offsetLeft + th.offsetWidth, desplaz + z.clientWidth)
+                  - Math.max(th.offsetLeft, desplaz + ancla);
+      if (visto > mejor) { mejor = visto; cual = k; }
 
-    cajas.forEach((caja) => {
-      const th = caja.closest("th");
-      const salida = caja.querySelector(".crit-txt");
-      const completo = caja.dataset.obj || "";
-      if (!th || !salida || !completo) return;
-
-      // v288 · El cuadro NO se mueve. Ocupa siempre el mismo sitio: desde donde
-      // terminan las columnas fijas hasta el borde derecho de la tabla. Lo que
-      // cambia al desplazar es qué criterio lo ocupa y qué trozo de su
-      // objetivo se muestra, no su posición.
-      const sitio = z.clientWidth - ancla - 6;
-
-      // El botón + va anclado al extremo derecho de su criterio y viaja con
-      // él. Cuando ese extremo pasa por detrás de las columnas fijas, el botón
-      // quedaba dibujado encima de los nombres: se retira.
+      // El botón + va pegado al extremo derecho de su criterio y viaja con él.
+      // Cuando ese extremo pasa por detrás de las columnas fijas, quedaba
+      // dibujado encima de los nombres: se retira.
       const mas = th.querySelector(".btn-mas-grupo");
       if (mas) {
         const izqBoton = th.offsetLeft + th.offsetWidth - 5 - mas.offsetWidth;
         mas.style.visibility = izqBoton < desplaz + ancla ? "hidden" : "";
       }
-
-      if (caja !== dueno || sitio < 70) { caja.style.visibility = "hidden"; return; }
-      caja.style.visibility = "";
-      caja.style.width = Math.round(sitio) + "px";
-      caja.style.transform = `translateX(${Math.round(desplaz + ancla - th.offsetLeft)}px)`;
-
-      // Hueco real para las letras: el cuadro menos su relleno y su borde. Se
-      // reserva sitio para el botón + solo cuando el cuadro llega a topar con
-      // él; si no, se desperdiciaban 26 px de texto en todos los casos.
-      const e = getComputedStyle(caja);
-      const reserva = (th.offsetLeft + th.offsetWidth - (desplaz + ancla + sitio)) < 30 ? 26 : 4;
-      const hueco = Math.max(20, caja.clientWidth
-        - parseFloat(e.paddingLeft) - parseFloat(e.paddingRight) - reserva);
-
-      REGLA.font = fuenteDe(salida);
-      const tope = inicioFinal(completo, hueco);
-      // Avance: cuánto de este criterio ya pasó por detrás de los nombres.
-      const avance = Math.max(0, (desplaz + ancla) - th.offsetLeft);
-      const parte = Math.min(1, avance / Math.max(1, th.offsetWidth - sitio));
-      const desde = Math.round(tope * parte);
-      const trozo = trozoQueCabe(completo, desde, hueco);
-      if (salida.textContent !== trozo) salida.textContent = trozo;
-      caja.dataset.leido = tope === 0 ? "100" : Math.round(100 * desde / tope);
     });
+
+    const d = objs[Math.min(cual, objs.length - 1)];
+    const oa = barra.querySelector(".obj-oa-v290");
+    const txt = barra.querySelector(".obj-txt-v290");
+    if (oa && oa.textContent !== d.oa) oa.textContent = d.oa;
+    if (txt && txt.textContent !== d.t) txt.textContent = d.t;
   });
 }
 
@@ -7911,6 +7900,11 @@ function vistaPlanilla(ev) {
   cicla <b>P → A</b> (ausente) <b>→ J</b> (justificado). El botón <b>✎</b> agrega una observación. Con <b>+</b>
   agregas otro indicador al criterio, y el texto del encabezado se edita tocándolo.`}
   Escala automática al ${exigenciaValida(ev.exigencia)}%: <b>0</b> pts = 2,0 · <b>${ptsAprobacion(total, ev.exigencia).toString().replace(".", ",")}</b> pts = 4,0 · <b>${total}</b> pts = 7,0.</p>
+  <div class="barra-obj-v290 no-imprimir" data-objs="${esc(JSON.stringify(ev.criterios.map((c) => ({
+      oa: c.oa || "Sin OA", t: c.objEval || c.texto || "Objetivo sin redactar" }))))}">
+    <span class="obj-oa-v290"></span>
+    <span class="obj-txt-v290"></span>
+  </div>
   <div class="envoltura-tabla planilla planilla-marcar">
     <table>
       <thead>
@@ -7918,7 +7912,7 @@ function vistaPlanilla(ev) {
           <th class="izq col-fija" rowspan="3">ESTUDIANTE</th>
           <th rowspan="3">ASIS.</th>
           ${ev.criterios.map((c, j) => `<th class="th-grupo" colspan="${c.indicadores.length * (esEscala(ev) ? 1 : 2)}">
-            <div class="tit-crit" data-obj="${esc((c.oa || "Sin OA") + " · " + (c.objEval || c.texto || "Objetivo sin redactar"))}"><span class="crit-txt"></span></div>
+            <div class="tit-crit">${esc(c.oa || "Sin OA")}</div>
             <button class="btn-mas btn-mas-grupo" data-accion="agregar-indicador" data-j="${j}" title="Agregar indicador" aria-label="Agregar indicador">+</button>
           </th>`).join("")}
           <th rowspan="3">PTS</th><th rowspan="3">NOTA</th><th rowspan="3">OBS</th>
