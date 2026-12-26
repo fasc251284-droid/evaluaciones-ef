@@ -5362,7 +5362,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v268";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v269";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -6215,8 +6215,8 @@ function emparejarFilas(tabla, anchos) {
    servicios que las convierten a módulo fallan a veces. El trabajador de
    servicio las guarda en caché, así que sólo la primera vez hace falta
    internet. */
-const CDN_PDF = ["../lib/jspdf-2.5.2.js", "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"];
-const CDN_LIENZO = ["../lib/html2canvas-1.4.1.js", "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"];
+const GUION_PDF = ["../lib/pdfmake-0.2.10.js", "https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js"];
+const GUION_LETRAS = ["../lib/pdfmake-letras-0.2.10.js", "https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js"];
 const GUION_EXCEL = ["../lib/xlsx-0.18.5.js", "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"];
 let cargandoHerramientasPdf = null;
 
@@ -6233,228 +6233,203 @@ function cargarGuion(url) {
 }
 
 async function herramientasPdf() {
-  const tomar = () => {
-    const jsPDF = window.jspdf && window.jspdf.jsPDF;
-    const html2canvas = window.html2canvas;
-    return (typeof jsPDF === "function" && typeof html2canvas === "function")
-      ? { jsPDF, html2canvas } : null;
-  };
-  const yaEsta = tomar();
-  if (yaEsta) return yaEsta;
-
+  if (window.pdfMake && window.pdfMake.vfs) return window.pdfMake;
   if (!cargandoHerramientasPdf) {
-    cargandoHerramientasPdf = (async () => {
-      await Promise.all([cargarGuion(CDN_PDF), cargarGuion(CDN_LIENZO)]);
-      const t = tomar();
-      if (!t) throw new Error("las herramientas para el PDF llegaron incompletas");
-      return t;
-    })().catch((e) => { cargandoHerramientasPdf = null; throw e; });
+    cargandoHerramientasPdf = cargarGuion(GUION_PDF).then(() => cargarGuion(GUION_LETRAS)).then(() => {
+      if (!window.pdfMake) throw new Error("las herramientas para el PDF llegaron incompletas");
+      return window.pdfMake;
+    }).catch((e) => { cargandoHerramientasPdf = null; throw e; });
   }
   return cargandoHerramientasPdf;
 }
 
-function altoConMargenes(el) {
-  const cs = getComputedStyle(el);
-  return el.getBoundingClientRect().height
-    + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+/* Mide el texto con la misma letra del PDF: así se sabe cuántas líneas ocupa cada celda
+   y los números quedan centrados frente a un nombre de dos líneas. */
+let reglaPdf = null;
+async function medidorPdf(pdfMake) {
+  if (reglaPdf) return reglaPdf;
+  const lienzo = document.createElement("canvas").getContext("2d");
+  let normal = "Arial", negra = "Arial";
+  try {
+    const bytes = (n) => { const b = atob(pdfMake.vfs[n]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+    const f1 = new FontFace("RobotoPdf", bytes("Roboto-Regular.ttf")), f2 = new FontFace("RobotoPdfN", bytes("Roboto-Medium.ttf"));
+    await Promise.all([f1.load(), f2.load()]); document.fonts.add(f1); document.fonts.add(f2); normal = "RobotoPdf"; negra = "RobotoPdfN";
+  } catch {}
+  const ancho = (t, tam, negrita) => { lienzo.font = `100px ${negrita ? negra : normal}`; return lienzo.measureText(t).width * tam / 100; };
+  return (reglaPdf = { ancho, lineas(t, tam, negrita, util) {
+    let n = 0;
+    String(t).split("\n").forEach((parrafo) => { n++; let x = 0; (parrafo.match(/\S+\s*|\s+/g) || [""]).forEach((p) => { const w = ancho(p.trimEnd(), tam, negrita); if (x && x + w > util) { n++; x = 0; } x += ancho(p, tam, negrita); }); });
+    return n;
+  } });
 }
 
-/* Una tabla de datos se puede partir entre hojas repitiendo su cabecera; la
-   ficha de arriba y la leyenda de indicadores, no: son bloques de una pieza. */
-function esTablaPartible(nodo) {
-  return nodo.tagName === "TABLE"
-    && nodo.querySelector("tbody tr")
-    && !nodo.classList.contains("ficha-hoja")
-    && !nodo.classList.contains("tabla-leyenda");
-}
-
-/* Los informes ya llegan partidos en varias tablas por un cálculo a ojo
-   ("caben unas 34 filas en la primera hoja"). Para el PDF estorba: encima de
-   esa partición se sumaba la propia y salían hojas con seis filas. Aquí se
-   vuelven a unir en una sola tabla y después se reparte midiendo de verdad. */
-function fusionarTablasContinuadas(hoja) {
-  /* La firma compara sólo lo que tiene que coincidir para poder unir: el
-     número de columnas. Las clases no sirven, porque a los trozos de
-     continuación se les añaden algunas y nunca llegaban a parecerse. */
-  const firma = (t) => {
-    const fila = t.querySelector("thead tr:last-child") || t.querySelector("tbody tr");
-    return fila ? fila.children.length : -1;
+const AZUL_PDF = "#0f3a52", LINEA_PDF = "#9fb3c0", CLASE_COLOR = { "res-ok": "#126b45", "res-proceso": "#8a5c00", "res-no": "#a3271c" };
+/* Texto de un nodo en tramos: conserva negritas y colores, y junta los espacios del código */
+function tramosPdf(nodo, base = {}) {
+  const out = [];
+  const ver = (n, est) => {
+    if (n.nodeType === 3) { const t = n.textContent.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").replace(/(\d) (pts?|%)/g, "$1\u00a0$2").replace(/ \*$/, "\u00a0*").replace(/(\d)–(\d)/g, "$1\u00a0a\u00a0$2"); if (t) out.push({ ...est, text: t }); return; }
+    if (n.nodeType !== 1) return;
+    const e = { ...est };
+    if (/^(B|STRONG|TH)$/.test(n.tagName)) e.bold = true;
+    if (n.tagName === "I" || n.classList.contains("oa-min")) { e.color = "#5b7383"; }
+    for (const c of n.classList) if (CLASE_COLOR[c]) { e.color = CLASE_COLOR[c]; e.bold = true; }
+    n.childNodes.forEach((h) => ver(h, e));
   };
-  let nodo = hoja.firstElementChild;
-  while (nodo) {
-    let siguiente = nodo.nextElementSibling;
-    if (esTablaPartible(nodo)) {
-      const cuerpo = nodo.querySelector("tbody");
-      while (siguiente && esTablaPartible(siguiente) && firma(siguiente) === firma(nodo)) {
-        const otroCuerpo = siguiente.querySelector("tbody");
-        while (otroCuerpo.firstElementChild) cuerpo.appendChild(otroCuerpo.firstElementChild);
-        const aBorrar = siguiente;
-        siguiente = siguiente.nextElementSibling;
-        aBorrar.remove();                 // su cabecera repetida ya no hace falta
-      }
-    }
-    nodo = siguiente;
-  }
+  ver(nodo, base);
+  out.forEach((x, k) => { if ((!k || /\s$/.test(out[k - 1].text)) && /^\s/.test(x.text)) x.text = x.text.trimStart(); });
+  if (out.length) out[out.length - 1].text = out[out.length - 1].text.trimEnd();
+  return out.filter((x) => x.text);
 }
 
-/* Marca el rótulo de un trozo que no es el primero, para que quien lea la
-   hoja sepa que viene de la anterior. */
-function marcarContinuacion(tabla) {
-  const rot = tabla.querySelector("thead tr.fila-rotulo th");
-  if (rot && !/continuación/i.test(rot.textContent)) rot.textContent += " · continuación";
-}
-
-/* Reparte el contenido en páginas midiendo de verdad, fila por fila, sobre
-   la hoja ya dibujada al ancho del papel. Antes esto se apoyaba en los
-   cortes que preparaba la impresión del navegador, que venían pensados para
-   otra cosa: cada trozo arrastraba un salto de página obligatorio y dejaba
-   hojas con seis filas y el resto en blanco. */
-function repartirEnPaginas(hoja, altoPaginaPx) {
-  const paginas = [];
-  let actual = [];
-  /* El encabezado del colegio se repite en todas las hojas: se descuenta su alto de cada una. */
-  const cabeza = hoja.firstElementChild && hoja.firstElementChild.classList.contains("membrete") ? hoja.firstElementChild : null;
-  if (cabeza) altoPaginaPx -= altoConMargenes(cabeza);
-  let libre = altoPaginaPx;
-
-  /* Un título nunca queda solo al final: si es lo último de la hoja, pasa a la siguiente con su tabla. */
-  const cerrarPagina = () => {
-    const pasan = [];
-    while (actual.length > 1 && /rot-informe|eval-titulo|oa-titulo/.test(actual[actual.length - 1].className || "")) pasan.unshift(actual.pop());
-    if (actual.length) paginas.push(actual);
-    actual = pasan; libre = altoPaginaPx - pasan.reduce((a, n) => a + (+n.dataset.alto || 0), 0);
-  };
-
-  [...hoja.children].filter((n) => n !== cabeza).forEach((nodo) => {
-    const alto = altoConMargenes(nodo);
-
-    if (alto <= libre) { nodo.dataset.alto = alto; actual.push(nodo.cloneNode(true)); libre -= alto; return; }
-
-    if (!esTablaPartible(nodo)) {          // no se puede cortar: a la hoja siguiente
-      if (actual.length) cerrarPagina();
-      actual.push(nodo.cloneNode(true));
-      libre -= alto;
-      return;
-    }
-
-    // Se reparte la tabla por filas, repitiendo la cabecera en cada trozo.
-    const cuerpo = nodo.querySelector("tbody");
-    const filas = [...cuerpo.children];
-    // Una tabla chica no se parte: pasa entera a la hoja siguiente.
-    if (filas.length <= 8 && actual.length && alto <= altoPaginaPx * 0.7) { cerrarPagina(); actual.push(nodo.cloneNode(true)); libre -= alto; return; }
-    const altoFila = filas.map(altoConMargenes);
-    const sinCuerpo = alto - altoConMargenes(cuerpo);   // cabecera, bordes y rótulos
-
-    let i = 0;
-    let primerTrozo = true;
-    while (i < filas.length) {
-      if (libre < sinCuerpo + (altoFila[i] || 0)) cerrarPagina();
-      let cabenEstas = 0;
-      let ocupado = sinCuerpo;
-      while (i + cabenEstas < filas.length && ocupado + altoFila[i + cabenEstas] <= libre) {
-        ocupado += altoFila[i + cabenEstas];
-        cabenEstas++;
-      }
-      // Si no cupo ni una fila en una hoja entera, se fuerza una para no
-      // quedarse dando vueltas: mejor una fila apretada que un cuelgue.
-      if (cabenEstas === 0) { cabenEstas = 1; ocupado = sinCuerpo + altoFila[i]; }
-
-      const trozo = nodo.cloneNode(false);
-      const cg = nodo.querySelector("colgroup");
-      const cab = nodo.querySelector("thead");
-      if (cg) trozo.appendChild(cg.cloneNode(true));
-      if (cab) trozo.appendChild(cab.cloneNode(true));
-      const tb = document.createElement("tbody");
-      filas.slice(i, i + cabenEstas).forEach((f) => tb.appendChild(f.cloneNode(true)));
-      trozo.appendChild(tb);
-      if (!primerTrozo) marcarContinuacion(trozo);
-      actual.push(trozo);
-      libre -= ocupado;
-      i += cabenEstas;
-      primerTrozo = false;
-      if (i < filas.length) cerrarPagina();
-    }
+/* Convierte la hoja armada en las piezas del PDF. "nivel" achica un poco letra y aire cuando así se ahorra una hoja. */
+function piezasPdf(zona, util, regla, nivel) {
+  const [TAM, AIRE] = [[9, 3], [8.8, 2.2], [8.4, 1.6], [8, 1.2]][nivel];
+  const copia = document.createElement("div"); copia.innerHTML = zona.innerHTML;
+  // las tablas venían partidas para la impresión del navegador: aquí se vuelven a unir
+  copia.querySelectorAll(".rot-informe, .eval-titulo").forEach((n) => { if (/· continuación\s*$/.test(n.textContent)) n.remove(); });
+  const firma = (t) => { const f = t.querySelector("thead tr:last-child"); return f ? [...f.children].map((c) => c.textContent.trim()).join("|") : ""; };
+  copia.querySelectorAll("table.tabla-continua, table").forEach((t) => {
+    const a = t.previousElementSibling;
+    if (!a || a.tagName !== "TABLE" || !firma(t) || firma(a) !== firma(t) || /ficha-hoja|tabla-leyenda/.test(a.className)) return;
+    const c = a.querySelector("tbody"); [...t.querySelectorAll("tbody tr")].forEach((f) => c.appendChild(f)); t.remove();
   });
 
-  cerrarPagina();
-  if (cabeza) paginas.forEach((p) => p.unshift(cabeza.cloneNode(true)));
-  return paginas;
-}
+  const caja = (px, py) => ({ hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => LINEA_PDF, vLineColor: () => LINEA_PDF,
+    paddingLeft: () => px, paddingRight: () => px, paddingTop: () => py, paddingBottom: () => py });
+  const texto = (n) => tramosPdf(n).map((x) => x.text).join("");
+  const nota = (n, color, fondo) => ({ margin: [0, 4, 0, 6], table: { widths: ["*"], body: [[{ text: tramosPdf(n), fontSize: 8.5, alignment: "justify", lineHeight: 1.12, fillColor: fondo, color: "#22343f" }]] },
+    layout: { hLineWidth: () => 0, vLineWidth: (i) => (i === 0 ? 2 : 0), vLineColor: () => color, paddingLeft: () => 7, paddingRight: () => 7, paddingTop: () => 4, paddingBottom: () => 4 } });
 
-async function armarPdfDelInforme(zona) {
-  const { jsPDF, html2canvas } = await herramientasPdf();
-
-  const anchoUtilMm = PAPEL_MM.ancho - 2 * RELLENO_HOJA_MM;
-  const altoUtilMm = PAPEL_MM.alto - 2 * RELLENO_HOJA_MM - RESGUARDO_MM;
-
-  // Mismo truco que la medición: estilos de impresión reescritos para este nodo.
-  const estilo = document.createElement("style");
-  estilo.id = "css-pdf";
-  estilo.textContent = estilosDeImpresionPara("#hoja-pdf");
-  document.head.appendChild(estilo);
-
-  const hoja = document.createElement("div");
-  hoja.id = "hoja-pdf";
-  hoja.className = "hoja-impresion";
-  hoja.setAttribute("aria-hidden", "true");
-  /* Fuera de la vista pero dibujada de verdad y con opacidad entera:
-     html2canvas respeta la transparencia y visibility:hidden, así que con
-     cualquiera de las dos el lienzo salía vacío. Se la aparta a la izquierda,
-     que es lo único que no afecta al dibujo.
-     El ancho y el relleno van con !important porque los estilos de impresión
-     traen un width:auto!important que, sin esto, le gana al estilo de línea
-     y deja la hoja del ancho de la pantalla. */
-  hoja.style.cssText = `display:block!important; position:absolute!important;
-    left:-10000px; top:0; width:${anchoUtilMm}mm!important; padding:0!important;
-    margin:0!important; background:#fff; pointer-events:none;`;
-  hoja.innerHTML = zona.innerHTML;
-  document.body.appendChild(hoja);
-
-  try {
-    const anchoReal = hoja.getBoundingClientRect().width;
-    const pxPorMm = anchoReal / anchoUtilMm;
-    if (!(anchoReal > 100)) throw new Error("la hoja no tomó el ancho del papel");
-    fusionarTablasContinuadas(hoja);
-    const grupos = repartirEnPaginas(hoja, altoUtilMm * pxPorMm);
-    if (!grupos.length) throw new Error("la hoja quedó sin contenido");
-
-    const pdf = new jsPDF({
-      unit: "mm", format: [PAPEL_MM.ancho, PAPEL_MM.alto],
-      orientation: PAPEL_MM.ancho > PAPEL_MM.alto ? "landscape" : "portrait",
-      compress: true,
+  const FIJOS = { "c-n": 24, "col-num": 32, "c-asis": 54, "c-pts": 40, "col-pts": 36, "c-pct": 38, "c-nota": 44, "col-cuenta": 70, "col-barra": 66, "col-barra-ancha": 130, "col-res": 104 };
+  const tabla = (t) => {
+    const cab = [...t.querySelectorAll("thead tr")], filas = [...t.querySelectorAll("tbody tr")];
+    const guia = cab.find((f) => f.children.length > 1) || filas[0], celdasGuia = [...guia.children], n = celdasGuia.length;
+    const cols = [...t.querySelectorAll("colgroup col")], usarCols = cols.length === n && /tabla-detalle/.test(t.className);
+    const clases = celdasGuia.map((c, k) => (usarCols ? cols[k] : c).className || "");
+    const planilla = /tabla-planilla/.test(t.className), marcas = clases.filter((c) => /c-marca/.test(c)).length;
+    let px = 4, tam = TAM, tamMarca = TAM;
+    let anchos = clases.map((c, k) => {
+      const pct = parseFloat((/width:\s*([\d.]+)%/.exec(celdasGuia[k].getAttribute("style") || "") || [])[1]);
+      if (pct) return pct * util / 100;
+      const f = c.split(/\s+/).find((x) => FIJOS[x]); return f ? FIJOS[f] : 0;                   // 0 = se reparte lo que sobra
     });
-
-    for (let i = 0; i < grupos.length; i++) {
-      /* Cada página se dibuja sola, así ninguna fila queda cortada al medio.
-         Los bloques van directo dentro de la hoja, sin envoltorio: cualquier
-         capa intermedia rompe las reglas de hijo directo de la impresión. */
-      hoja.replaceChildren(...grupos[i].map((n) => n.cloneNode(true)));
-
-      const anchoPx = Math.round(hoja.getBoundingClientRect().width);
-      const lienzo = await html2canvas(hoja, {
-        scale: 3, backgroundColor: "#ffffff", useCORS: true, logging: false,
-        width: anchoPx, windowWidth: anchoPx,
-        scrollX: 0, scrollY: 0,
-      });
-      // Un lienzo sin medidas significa que no se dibujó nada: mejor avisar
-      // que entregar un PDF con páginas en blanco.
-      if (!(lienzo.width > 0 && lienzo.height > 0)) {
-        throw new Error(`la página ${i + 1} salió vacía al dibujarse`);
-      }
-      const altoMm = Math.min(altoUtilMm, (lienzo.height / lienzo.width) * anchoUtilMm);
-      if (i > 0) pdf.addPage();
-      pdf.addImage(lienzo.toDataURL("image/jpeg", 0.92), "JPEG",
-        RELLENO_HOJA_MM, RELLENO_HOJA_MM, anchoUtilMm, altoMm, undefined, "FAST");
-      if (grupos.length > 1) {
-        pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(138, 153, 163);
-        pdf.text(`${i + 1} / ${grupos.length}`, PAPEL_MM.ancho - RELLENO_HOJA_MM, PAPEL_MM.alto - 6, { align: "right" });
+    if (planilla) {
+      const conObs = filas.some((f) => f.lastElementChild.textContent.trim()), kObs = n - 1;
+      px = marcas > 14 ? 2 : 3;
+      anchos = clases.map((c) => (/c-n\b/.test(c) ? 20 : /c-asis/.test(c) ? 24 : /c-pts/.test(c) ? 38 : /c-pct/.test(c) ? 34 : /c-nota/.test(c) ? 32 : 0));
+      const resto = util - anchos.reduce((a, b) => a + b, 0), largo = Math.max(...filas.map((f) => regla.ancho(texto(f.children[1]), tam, false)), 60) + 2 * px + 2;
+      const obs = conObs ? Math.max(64, resto * 0.16) : marcas > 24 ? 0 : 50;
+      let nom = Math.min(largo, resto * (marcas > 14 ? 0.3 : 0.36)), m = (resto - obs - nom) / Math.max(1, marcas);
+      if (m > 46) { m = 46; }
+      const sobra = resto - obs - nom - m * marcas;
+      anchos = anchos.map((w, k) => w || (/c-marca/.test(clases[k]) ? m : k === kObs ? obs + sobra * 0.7 : nom + sobra * 0.3));
+      tamMarca = Math.max(5.6, Math.min(TAM, (m - 3) / 2.05)); if (m < 24) px = 1.5;
+    } else {
+      // columnas de notas: parejas, y el nombre con lo que necesita
+      const kNom = clases.findIndex((c) => /c-nom/.test(c));
+      if (/tabla-consolidado/.test(t.className)) {
+        const largo = Math.max(...filas.map((f) => regla.ancho(texto(f.children[1]), tam, false)), 80) + 2 * px + 4, k = n - 2, nom = Math.min(largo, util * (k > 10 ? 0.27 : 0.4));
+        const c = Math.min(76, (util - 24 - nom) / k); if (c < 26) { px = 1.5; tam = Math.max(6.5, Math.min(TAM, (c - 3) / 1.6)); }
+        anchos = anchos.map((_, i) => (i === 0 ? 24 : i === 1 ? util - 24 - c * k : c));
+      } else {
+        const libres = anchos.filter((w) => !w).length, usado = anchos.reduce((a, b) => a + b, 0);
+        if (libres === 1) anchos = anchos.map((w) => w || util - usado);
+        else if (libres > 1) { const nom = kNom >= 0 && !anchos[kNom] ? Math.min(170, (util - usado) * 0.5) : 0, r = (util - usado - nom) / (nom ? libres - 1 : libres); anchos = anchos.map((w, k) => w || (nom && k === kNom ? nom : r)); }
+        else { const f = util / usado; anchos = anchos.map((w) => w * f); }
       }
     }
-    return pdf.output("blob");
-  } finally {
-    hoja.remove();
-    estilo.remove();
-  }
+    /* pdfmake suma el relleno y la línea a cada columna: aquí se descuentan */
+    const wide = anchos.map((w) => Math.max(6, w - 2 * px - 0.5));
+    const fila = (tr, enCab) => {
+      if (tr.classList.contains("fila-rotulo")) return [{ text: texto(tr), colSpan: n, bold: true, fontSize: 9.5, color: AZUL_PDF, border: [false, false, false, true], margin: [-px, 2, 0, 1] }, ...Array(n - 1).fill({})];
+      const nf = tr.classList.contains("fila-nota"), cs = [...tr.children].map((c, k) => {
+        const barra = c.querySelector(".barra-pdf i"), marca = /c-marca/.test(clases[k]), izq = c.classList.contains("izq"), fs = marca ? (enCab ? tamMarca : Math.min(TAM, Math.max(tamMarca, (anchos[k] - 4) / 1.35))) : enCab ? Math.min(tam, 8.6) : tam;
+        if (barra) { const w = wide[k], v = Math.max(0, Math.min(100, parseFloat(barra.style.width) || 0)) / 100 * w, h = 5.5;
+          return { _barra: h, canvas: [{ type: "rect", x: 0, y: 0, w, h, r: 2.7, color: "#e6eef3" }, ...(v > 1 ? [{ type: "rect", x: 0, y: 0, w: Math.max(v, h), h, r: 2.7, color: colorDeBarra(barra) }] : [])] }; }
+        const tr_ = tramosPdf(c, enCab || nf ? { bold: true } : {}), plano = tr_.map((x) => x.text).join("");
+        return { text: tr_.length ? tr_ : " ", fontSize: fs, alignment: izq ? "left" : "center", color: enCab || nf ? AZUL_PDF : "#111", fillColor: enCab ? "#dbeaf4" : nf ? "#e4f0f8" : undefined,
+          _l: regla.lineas(plano || " ", fs, enCab || nf || tr_.every((x) => x.bold), wide[k]) * fs * 1.1719, _f: fs };
+      });
+      const alto = Math.max(...cs.map((c) => c._l || 0));
+      cs.forEach((c) => { const d = c._barra ? (alto - c._barra) / 2 : (alto - c._l) / 2; if (d > 0.3) c.margin = [0, d, 0, 0]; delete c._l; delete c._f; delete c._barra; });
+      return cs;
+    };
+    const cuerpo = [...cab.map((f) => fila(f, true)), ...filas.map((f) => fila(f, false))];
+    return { margin: [0, 0, 0, 6], table: Object.assign({ widths: wide, body: cuerpo, dontBreakRows: true }, cab.length ? { headerRows: cab.length, keepWithHeaderRows: 1 } : {}), layout: caja(px, AIRE), _filas: filas.length };
+  };
+
+  /* Recuadros por fila: los que dejen las filas completas, iguales en todos los OA de la hoja */
+  const columnasDeCajas = () => {
+    const tope = Math.max(2, planImpresion(zona.querySelectorAll(".caja-ind").length).cajas), cant = [...zona.querySelectorAll(".rejilla-ind")].map((r) => r.children.length), may = Math.max(...cant);
+    if (may <= tope) return Math.max(2, may);
+    let mejor = tope, huecos = Infinity;
+    for (let k = tope + 1; k >= Math.max(2, tope - 1); k--) { const h = cant.reduce((a, n) => a + (k - n % k) % k, 0); if (h < huecos) { huecos = h; mejor = k; } }
+    return mejor;
+  };
+  const out = [];
+  const titulo = (x, sig) => { const filas = sig && sig.tagName === "TABLE" ? sig.querySelectorAll("tr").length : 2; x.id = "sec" + (filas <= 10 ? filas : 4) + "-" + out.length; x.headlineLevel = 1; out.push(x); };
+  const ver = (nodo) => {
+    const c = nodo.className || "";
+    if (/membrete/.test(c)) return;
+    if (/titulo-hoja/.test(c)) out.push({ text: texto(nodo), fontSize: 15, bold: true, color: AZUL_PDF, alignment: "center", margin: [0, 0, 0, 8] });
+    else if (/ficha-hoja/.test(c)) {
+      const r = 72, v = (util - 3 * r) / 3;
+      out.push({ margin: [0, 0, 0, 8], layout: caja(5, 3), table: { widths: [r, v, r, v, r, v].map((w) => w - 10.5), body: [...nodo.querySelectorAll("tr")].map((tr) => {
+        const cs = []; let mas = 0;
+        [...tr.children].forEach((x) => { const et = x.tagName === "TH", sp = x.colSpan || 1, w = (et ? r : v + (sp - 1) / 2 * (r + v)) - 10.5, tx = tramosPdf(x, et ? { bold: true } : {}), l = regla.lineas(texto(x) || " ", et ? 8 : 8.8, et, w) * (et ? 8 : 8.8) * 1.1719;
+          cs.push({ text: tx.length ? tx : " ", fontSize: et ? 8 : 8.8, color: et ? AZUL_PDF : "#111", fillColor: et ? "#f1f5f8" : undefined, colSpan: sp, _l: l }); mas = Math.max(mas, l); for (let k = 1; k < sp; k++) cs.push({}); });
+        cs.forEach((x) => { if (x._l) { const d = (mas - x._l) / 2; if (d > 0.2) x.margin = [0, d, 0, 0]; delete x._l; } });
+        return cs; }) } });
+    } else if (/leyenda-escala/.test(c)) out.push({ text: tramosPdf(nodo), fontSize: 8.5, margin: [0, 0, 0, 5], alignment: "justify" });
+    else if (nodo.tagName === "OL") out.push({ margin: [0, 2, 0, 0], stack: [...nodo.children].map((li) => ({ text: tramosPdf(li), fontSize: 8.5, lineHeight: 1.2 })) });
+    else if (/leyenda-oa/.test(c)) [...nodo.children].forEach(ver);
+    else if (/oa-titulo/.test(c)) titulo({ text: tramosPdf(nodo, { color: AZUL_PDF }), fontSize: 9.2, margin: [0, 3, 0, 1] });
+    else if (/oa-texto/.test(c)) out.push({ text: texto(nodo), fontSize: 8.5, alignment: "justify", color: "#33454f", margin: [0, 0, 0, 2] });
+    else if (/oa-objeval/.test(c)) out.push({ text: tramosPdf(nodo), fontSize: 8.5, alignment: "justify", margin: [0, 0, 0, 3] });
+    else if (/rejilla-ind/.test(c)) {
+      const items = [...nodo.children], total = zona.querySelectorAll(".caja-ind").length, k = columnasDeCajas(), fs = total <= 12 ? 8.3 : total <= 20 ? 7.8 : 7.3, filas = [];
+      for (let i = 0; i < items.length; i += k) { const f = items.slice(i, i + k).map((x) => ({ text: tramosPdf(x), fontSize: fs, lineHeight: 1.05 })); while (f.length < k) f.push({ text: " ", border: [false, false, false, false] }); filas.push(f); }
+      out.push({ margin: [0, 0, 0, 5], table: { widths: Array(k).fill((util - 0.5) / k - 8.5), body: filas, dontBreakRows: true }, layout: caja(4, 2) });
+    } else if (/nota-dua/.test(c)) out.push(nota(nodo, "#a86c00", "#f9f5ec"));
+    else if (/nota-med/.test(c)) out.push(nota(nodo, "#175f85", "#eef4f8"));
+    else if (/obs-informe/.test(c)) out.push(nota(nodo, LINEA_PDF, "#f4f8fa"));
+    else if (/rot-informe/.test(c)) titulo({ text: texto(nodo), fontSize: 11, bold: true, color: AZUL_PDF, margin: [0, 6, 0, 4] }, nodo.nextElementSibling);
+    else if (/eval-titulo/.test(c)) titulo({ text: tramosPdf(nodo), fontSize: 9.3, margin: [0, 5, 0, 3] }, nodo.nextElementSibling);
+    else if (/tabla-leyenda/.test(c)) out.push({ margin: [0, 0, 0, 5], layout: "noBorders", table: { widths: [12, "auto", "*"], body: [...nodo.querySelectorAll("tr")].map((tr) => [...tr.children].map((x, k) => ({ text: tramosPdf(x), fontSize: 8.5, alignment: k ? "left" : "right", margin: [0, -1, 0, -1] }))) } });
+    else if (nodo.tagName === "TABLE") out.push(tabla(nodo));
+    else if (texto(nodo)) out.push({ text: tramosPdf(nodo), fontSize: 9, color: "#46596a", alignment: /center/.test(nodo.getAttribute("style") || "") ? "center" : "left", margin: [0, -3, 0, 8] });
+  };
+  [...copia.children].forEach(ver);
+  return out;
+}
+const colorDeBarra = (i) => { const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(i.style.backgroundColor || i.style.background || ""); return m ? "#" + [1, 2, 3].map((k) => (+m[k]).toString(16).padStart(2, "0")).join("") : "#1e8a5f"; };
+
+/* El PDF se escribe con texto real (antes era una imagen de la hoja y los números quedaban corridos).
+   Mismo formato de las demás apps: encabezado del colegio en todas las hojas y número de hoja al pie. */
+async function armarPdfDelInforme(zona) {
+  const pdfMake = await herramientasPdf(), regla = await medidorPdf(pdfMake);
+  const PT = 72 / 25.4, W = PAPEL_MM.ancho * PT, H = PAPEL_MM.alto * PT, M = 34, util = W - 2 * M;
+  const escudo = logoColegio(), derecha = [...zona.querySelectorAll(".membrete .der span")].map((n) => n.textContent), lineas = lineasColegio();
+  const armar = (nivel) => new Promise((listo, falla) => {
+    let hojas = 1;
+    setTimeout(() => falla(new Error("la hoja tardó demasiado en armarse")), 45000);
+    try {
+      pdfMake.createPdf({
+        pageSize: { width: W, height: H }, pageMargins: [M, 92, M, 38], images: { escudo }, defaultStyle: { fontSize: 9 }, content: piezasPdf(zona, util, regla, nivel),
+        header: (p, t) => { hojas = t; return { margin: [M, 18, M, 0], stack: [{ columnGap: 6, columns: [{ image: "escudo", fit: [56, 56], width: 47 },
+          { width: "*", margin: [4, 1, 0, 0], stack: lineas.map((x) => ({ text: x, fontSize: 8, lineHeight: 1.08 })) }, { width: 90, alignment: "right", color: "#555", stack: derecha.map((x) => ({ text: x, fontSize: 8, lineHeight: 1.08 })) }] },
+          { canvas: [{ type: "line", x1: 0, y1: 0, x2: util, y2: 0, lineWidth: 0.6, lineColor: "#c9d6df" }], margin: [0, 6, 0, 0] }] }; },
+        footer: (p, t) => (t > 1 ? { text: `${p} / ${t}`, fontSize: 8, color: "#8a99a3", alignment: "right", margin: [M, 10, M, 0] } : null),
+        /* un título nunca queda solo al final, ni una tabla chica partida */
+        pageBreakBefore: (n) => { const m = /^sec(\d+)-/.exec(n.id || ""), q = n.startPosition || {}; return !!m && q.verticalRatio > 0.05 && (1 - q.verticalRatio) * q.pageInnerHeight < 24 + m[1] * 17; },
+        info: { title: nombreDelInforme().replace(/\.pdf$/, ""), author: colegio(), creator: colegio(), producer: colegio() },
+      }).getBlob((b) => listo({ b, hojas }));
+    } catch (e) { falla(e); }
+  });
+  let mejor = await armar(0);
+  for (let k = 1; k < 4 && mejor.hojas > 1 && mejor.hojas < 9; k++) { const x = await armar(k); if (x.hojas < mejor.hojas) { mejor = x; break; } }
+  return new Blob([mejor.b], { type: "application/pdf" });
 }
 
 /* El archivo recién armado queda aquí a la espera de que el usuario toque un
@@ -11138,18 +11113,20 @@ function detalleIndicadores(ev, i) {
   const filas = [];
   ev.criterios.forEach((c, j) => {
     c.indicadores.forEach((ind, q) => {
-      let logro, pts;
+      let logro, pts, tono;
       if (esEscala(ev)) {
         const v = nivelDe(ev, i, j, q);
         logro = v ? descriptorDe(ev, c, v - 1) || `Nivel ${v}` : "Sin marcar";
         pts = v ? `${puntosNivel(ev, v)}` : "—";
+        const parte = v ? puntosNivel(ev, v) / maxNivel(ev) : null;      // mismos colores que el informe de aprendizaje
+        tono = parte === null ? "" : parte >= 0.8 ? "ok" : parte < 0.6 ? "no" : "proceso";
       } else {
         const v = marcaDe(ev, i, j, q);
         logro = v === 1 ? "Logrado" : v === 2 ? "No logrado" : "Sin marcar";
         pts = v === 1 ? `${ind.pts}` : v === 2 ? "0" : "—";
       }
       filas.push({ rot: `${j + 1}.${q + 1}`, texto: ind.texto || `Indicador ${q + 1}`,
-        oa: c.oa || "", logro, pts, clave: logro === "Logrado" ? "ok" : logro === "No logrado" ? "no" : "" });
+        oa: c.oa || "", logro, pts, clave: tono !== undefined ? tono : logro === "Logrado" ? "ok" : logro === "No logrado" ? "no" : "" });
     });
   });
   return filas;
@@ -11199,7 +11176,7 @@ function imprimirIndicadores(i) {
         ${trozo.map((f) => `<tr>
           <td class="c-n mono">${f.rot}</td>
           <td class="izq">${esc(f.texto)}</td>
-          <td class="${f.clave === "ok" ? "res-ok" : f.clave === "no" ? "res-no" : ""}">${esc(f.logro)}</td>
+          <td class="${f.clave === "ok" ? "res-ok" : f.clave === "no" ? "res-no" : f.clave === "proceso" ? "res-proceso" : ""}">${esc(f.logro)}</td>
           <td class="c-pts">${f.pts}</td></tr>`).join("")}
         ${t === todos.length - 1 ? `<!-- La nota cierra la última hoja, junto al puntaje. -->
         <tr class="fila-nota">
