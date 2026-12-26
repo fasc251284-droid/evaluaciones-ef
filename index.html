@@ -2152,6 +2152,110 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 /* esta sombra viajaba con la tabla y quedaba en medio al deslizar */
 .envoltura-tabla::after{display:none!important}
 @media(max-width:759px){ .seccion-v147{grid-template-columns:minmax(0,1fr)!important} .seccion-v147 .rotulo .nombre,.seccion-v147 summary .nombre{white-space:normal} }
+
+/* ===== v273 · Que quepan los estudiantes y se vean las separaciones ======
+   En un iPhone el encabezado azul ocupaba 355 px de 896: el 40% de la
+   pantalla para no mostrar ni un estudiante. Y entre las columnas no había
+   ninguna línea, así que con cuatro indicadores no se distinguía en cuál
+   estabas marcando. Dos cosas, entonces: bajar el encabezado a la mitad y
+   dibujar las separaciones. */
+@media screen {
+
+  /* ---- 1. El encabezado a la mitad ---- */
+
+  /* El enunciado del criterio ya está completo arriba de la tabla: aquí
+     basta con reconocerlo, no con leerlo entero. */
+  .planilla-marcar .th-grupo{padding:5px 0}
+  /* Recortar a dos líneas sin romper el position:sticky de este título:
+     con display:-webkit-box el elemento se pegaba y el texto desaparecía. */
+  .planilla-marcar .tit-crit{
+    font-size:12.5px; line-height:1.3; font-weight:700;
+    max-height:2.6em; overflow:hidden;
+  }
+  .planilla-marcar thead tr:first-child>th[rowspan]{font-size:12px}
+
+  /* El cuadro del indicador: menos aire y como mucho tres líneas. Al tocarlo
+     para editarlo se abre entero, que es cuando de verdad hay que leerlo. */
+  .planilla-marcar table .th-ind{padding:5px 5px 6px; min-width:136px}
+  /* El cuadro se estira hasta el indicador más largo del criterio, porque
+     lleva dentro una copia oculta de todos. Con textos de dos renglones eso
+     daba 218 px de alto para 3 líneas de texto. */
+  .planilla-marcar .th-ind .crece{min-width:126px; max-height:62px; overflow:hidden}
+  .planilla-marcar .th-ind .crece:focus-within{max-height:none; overflow:visible}
+  .planilla-marcar .th-ind .crece i,
+  .planilla-marcar .th-ind .crece textarea{padding:5px 7px; font-size:12.5px; line-height:1.32}
+  .planilla-marcar .th-ind .crece textarea{
+    min-height:34px; max-height:62px; overflow:hidden;
+  }
+  /* Marca que el texto sigue, para que no parezca que está cortado por error. */
+  .planilla-marcar .th-ind .crece::after{
+    content:""; position:absolute; left:1px; right:1px; bottom:1px; height:15px;
+    pointer-events:none; border-radius:0 0 8px 8px; z-index:2;
+    background:linear-gradient(to bottom, rgba(42,110,150,0), rgba(42,110,150,.92));
+  }
+  .planilla-marcar .th-ind .crece{position:relative}
+  .planilla-marcar .th-ind .crece:focus-within::after{display:none}
+  .planilla-marcar .th-ind .crece textarea:focus{max-height:none; overflow:auto}
+
+  /* "1 pts" y el botón de marcar a todo el curso iban uno debajo del otro,
+     cada uno con su margen. En una sola fila ahorran 28 px. */
+  .planilla-marcar .th-ind .pie-ind-v273{
+    display:flex; align-items:center; justify-content:center; gap:7px; margin-top:5px;
+  }
+  .planilla-marcar .th-ind .pie-ind-v273 .pts-pill{margin:0; white-space:nowrap}
+  .planilla-marcar .th-ind .pie-ind-v273 .btn-todos{margin:0; min-height:30px; min-width:52px}
+
+  .planilla-marcar table thead th.th-lnl{padding:3px 2px; font-size:13px}
+
+  /* ---- 2. Las separaciones ----
+     Antes solo había una raya tenue entre filas y nada vertical: con cuatro
+     indicadores no se sabía en qué columna caía el dedo. */
+
+  /* Entre un indicador y el siguiente: línea marcada, de arriba abajo. */
+  .planilla-marcar tbody td.celda-tap:nth-child(odd),
+  .planilla-marcar tbody td.raya:nth-child(odd){
+    border-left:2px solid var(--line);
+  }
+  /* Entre la casilla L y la NL del mismo indicador: línea suave. */
+  .planilla-marcar tbody td.celda-tap:nth-child(even),
+  .planilla-marcar tbody td.raya:nth-child(even){
+    border-left:1px solid rgba(16,43,56,.1);
+  }
+  /* La asistencia también se separa del nombre y de las marcas. */
+  .planilla-marcar tbody tr>td:nth-child(2){
+    border-left:1px solid var(--line); border-right:2px solid var(--line);
+  }
+  /* Y el encabezado lleva las mismas líneas, para que coincidan. */
+  .planilla-marcar table thead th.th-lnl:nth-of-type(even){
+    border-left:1px solid rgba(255,255,255,.22);
+  }
+
+  /* La columna del nombre se queda fija mientras la tabla corre: necesita un
+     borde propio o el nombre parece pisar las marcas. */
+  .planilla-marcar tbody td.col-fija{
+    border-right:2px solid var(--line);
+    box-shadow:6px 0 7px -6px rgba(16,43,56,.26);
+  }
+  .planilla-marcar table thead th.col-fija{
+    border-right:2px solid rgba(255,255,255,.3);
+  }
+
+  /* La raya entre filas cruza toda la fila, incluido el nombre. */
+  .planilla-marcar tbody tr>td{border-bottom:1px solid var(--line)}
+  .planilla-marcar tbody tr:last-child>td{border-bottom:0}
+
+  /* El puntaje y la nota se separan de la última marca. */
+  .planilla-marcar tbody td[data-cel="pts"]{border-left:2px solid var(--line)}
+
+  :root[data-tema="oscuro"] .planilla-marcar tbody td.celda-tap:nth-child(odd),
+  :root[data-tema="oscuro"] .planilla-marcar tbody td.raya:nth-child(odd),
+  :root[data-tema="oscuro"] .planilla-marcar tbody td.col-fija,
+  :root[data-tema="oscuro"] .planilla-marcar tbody tr>td:nth-child(2){
+    border-color:rgba(255,255,255,.22);
+  }
+  :root[data-tema="oscuro"] .planilla-marcar tbody tr>td{border-bottom-color:rgba(255,255,255,.12)}
+}
+
 </style>
 </head>
 <body>
@@ -5398,7 +5502,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v272";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v273";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -7475,8 +7579,8 @@ function vistaPlanilla(ev) {
           ${ev.criterios.map((c, j) => c.indicadores.map((ind, q) => `<th ${esEscala(ev) ? "" : `colspan="2"`} class="th-ind">
               <span class="crece">${cols.map((z) => `<i aria-hidden="true" data-k="${z.j}-${z.q}">${esc(z.ind.texto)} </i>`).join("")}<textarea rows="1" data-campo="indicador" data-j="${j}" data-q="${q}" placeholder="Indicador ${q + 1}">${esc(ind.texto)}</textarea></span>
               ${esEscala(ev) ? `<span class="pts-pill">1–${nNiveles(ev)}</span>`
-                : `<span class="pts-pill">${ind.pts} pts</span>
-              <button class="btn-todos" data-accion="todos-marca" data-j="${j}" data-q="${q}" title="Marcar logrado a todo el curso">✓✓</button>`}
+                : `<span class="pie-ind-v273"><span class="pts-pill">${ind.pts} ${Number(ind.pts) === 1 ? "pt" : "pts"}</span>
+              <button class="btn-todos" data-accion="todos-marca" data-j="${j}" data-q="${q}" title="Marcar logrado a todo el curso">✓✓</button></span>`}
             </th>`).join("")).join("")}
         </tr>
         <tr>
