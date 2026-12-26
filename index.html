@@ -2180,18 +2180,24 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
   /* El cuadro se estira hasta el indicador más largo del criterio, porque
      lleva dentro una copia oculta de todos. Con textos de dos renglones eso
      daba 218 px de alto para 3 líneas de texto. */
-  .planilla-marcar .th-ind .crece{min-width:126px; max-height:62px; overflow:hidden}
+  .planilla-marcar .th-ind .crece{min-width:126px; max-height:80px; overflow:hidden}
   .planilla-marcar .th-ind .crece:focus-within{max-height:none; overflow:visible}
+  /* Son las copias ocultas las que estiran la fila: medían 109 px y, al ir
+     el contenido centrado, el texto visible caía 25 px por debajo del borde
+     del cuadro. Acotadas, la fila mide lo mismo que el cuadro y el texto
+     vuelve a quedar donde corresponde. */
+  .planilla-marcar .th-ind .crece i{max-height:80px; overflow:hidden}
+  .planilla-marcar .th-ind .crece:focus-within i{max-height:none}
   .planilla-marcar .th-ind .crece i,
   .planilla-marcar .th-ind .crece textarea{padding:5px 7px; font-size:12.5px; line-height:1.32}
   .planilla-marcar .th-ind .crece textarea{
-    min-height:34px; max-height:62px; overflow:hidden;
+    min-height:34px; max-height:80px; overflow:hidden;
   }
   /* Marca que el texto sigue, para que no parezca que está cortado por error. */
   .planilla-marcar .th-ind .crece::after{
-    content:""; position:absolute; left:1px; right:1px; bottom:1px; height:15px;
+    content:""; position:absolute; left:1px; right:1px; bottom:1px; height:28px;
     pointer-events:none; border-radius:0 0 8px 8px; z-index:2;
-    background:linear-gradient(to bottom, rgba(42,110,150,0), rgba(42,110,150,.92));
+    background:linear-gradient(to bottom, rgba(62,129,167,0) 0%, rgba(62,129,167,.9) 58%, rgb(62,129,167) 100%);
   }
   .planilla-marcar .th-ind .crece{position:relative}
   .planilla-marcar .th-ind .crece:focus-within::after{display:none}
@@ -5502,7 +5508,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v273";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v274";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
