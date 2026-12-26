@@ -2093,6 +2093,30 @@ input.student-name-v152,select.student-name-v152{font-family:var(--body)!importa
 }
 
 </style>
+<style>html,body{overscroll-behavior-y:none}</style>
+<script>
+/* Pantalla quieta: al llegar arriba o abajo la app no rebota ni se corre. Lo que tiene su propio deslizamiento (ventanas, listas, tablas) sigue igual. */
+(function(){
+  var x0=0,y0=0,uno=false;
+  function puede(e,baja){                       // ¿hay algo que todavía se pueda deslizar en ese sentido?
+    var r=document.scrollingElement||document.documentElement;
+    for(;e&&e.nodeType===1&&e!==r&&e!==document.documentElement;e=e.parentElement){
+      if(e.scrollHeight>e.clientHeight+1&&/auto|scroll/.test(getComputedStyle(e).overflowY)&&(baja?e.scrollTop+e.clientHeight<e.scrollHeight-1:e.scrollTop>0)) return true;
+      if(e!==document.body&&getComputedStyle(e).position==="fixed") return false;      // ventana o barra fija: la página de atrás no se mueve
+    }
+    if(/hidden|clip/.test(getComputedStyle(r).overflowY)) return false;
+    return baja?r.scrollTop+window.innerHeight<r.scrollHeight-1:r.scrollTop>0;
+  }
+  document.addEventListener("touchstart",function(ev){ uno=ev.touches.length===1; if(uno){ x0=ev.touches[0].clientX; y0=ev.touches[0].clientY; } },{passive:true});
+  document.addEventListener("touchmove",function(ev){
+    if(!uno||ev.touches.length!==1||!ev.cancelable||ev.defaultPrevented) return;
+    var v=window.visualViewport; if(v&&(v.scale>1.01||v.height<window.innerHeight-80)) return;      // con zoom o teclado abierto no se toca nada
+    var dx=ev.touches[0].clientX-x0, dy=ev.touches[0].clientY-y0;
+    if(Math.abs(dy)<=Math.abs(dx)) return;
+    if(!puede(ev.target,dy<0)) ev.preventDefault();
+  },{passive:false});
+})();
+</script>
 </head>
 <body>
 <div id="raiz"></div>
@@ -5338,7 +5362,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v267";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v268";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
