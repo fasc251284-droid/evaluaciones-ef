@@ -2409,13 +2409,12 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
   .planilla-marcar .btn-mas-grupo{
     position:absolute; right:5px; top:50%; transform:translateY(-50%); z-index:6;
   }
-  .planilla-marcar .crit-corre-v282 .rot-crit{margin-right:6px}
-  .planilla-marcar .crit-ventana-v282{
-    flex:1 1 auto; min-width:0; overflow:hidden; display:block;
-  }
-  .planilla-marcar .crit-corre-v282{
-    display:block; white-space:nowrap; will-change:transform;
-  }
+  /* v286 · El texto ya no se mueve con transform dentro de una ventana con
+     overflow: Safari en iPhone no recorta de forma fiable un hijo movido con
+     transform dentro de una celda de tabla, y el objetivo se salía del cuadro.
+     Ahora correrObjetivos() escribe solo el trozo de texto que cabe, así que
+     por construcción no puede sobrar nada. */
+  .planilla-marcar .crit-txt{display:block; white-space:nowrap}
   .planilla-marcar .th-grupo{padding:5px 0 6px}
 }
 
@@ -5665,7 +5664,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v285";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v286";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -7042,41 +7041,79 @@ function encajarTextos(raiz) {
 
 
 
-/* ---- v282 · El objetivo se revela al correr la tabla ----
-   La frase no cabe de una vez, así que avanza en proporción a lo que se
-   desplaza la tabla: al llegar a la última columna se terminó de leer. */
+/* ---- v286 · El objetivo se revela al correr la tabla ----
+   El texto no se desliza con transform dentro de una ventana recortada:
+   Safari en iPhone no recorta de forma fiable un hijo transformado dentro de
+   una celda de tabla y el objetivo se salía del cuadro. En su lugar se
+   escribe en cada momento solo el trozo de frase que cabe, medido con un
+   lienzo. Lo que no cabe no se dibuja, así que no puede sobrar nada.
+   La frase avanza en proporción a lo desplazado: al llegar a la última
+   columna del criterio se terminó de leer entera. */
+const REGLA = document.createElement("canvas").getContext("2d");
+function fuenteDe(el) {
+  const e = getComputedStyle(el);
+  return `${e.fontStyle} ${e.fontWeight} ${e.fontSize}/${e.lineHeight} ${e.fontFamily}`;
+}
+function anchoDe(txt) { return REGLA.measureText(txt).width; }
+
+/* Primer corte desde el que el resto de la frase ya cabe entero. */
+function inicioFinal(txt, ancho) {
+  if (anchoDe(txt) <= ancho) return 0;
+  let bajo = 0, alto = txt.length;
+  while (bajo < alto) {
+    const med = (bajo + alto) >> 1;
+    if (anchoDe(txt.slice(med)) <= ancho) alto = med; else bajo = med + 1;
+  }
+  return bajo;
+}
+
+/* Trozo más largo que cabe empezando en `desde`. */
+function trozoQueCabe(txt, desde, ancho) {
+  let bajo = desde, alto = txt.length;
+  while (bajo < alto) {
+    const med = (bajo + alto + 1) >> 1;
+    if (anchoDe(txt.slice(desde, med)) <= ancho) bajo = med; else alto = med - 1;
+  }
+  return txt.slice(desde, bajo);
+}
+
 function correrObjetivos() {
   document.querySelectorAll(".envoltura-tabla.planilla").forEach((z) => {
     const fila = z.querySelector("tbody tr");
     if (!fila || fila.children.length < 2) return;
     // Donde empiezan los indicadores: después del nombre y la asistencia.
     const ancla = fila.children[0].offsetWidth + fila.children[1].offsetWidth;
-    const recorrido = z.scrollWidth - z.clientWidth;
 
     z.querySelectorAll(".tit-crit").forEach((caja) => {
       const th = caja.closest("th");
-      const ventana = caja.querySelector(".crit-ventana-v282");
-      const texto = caja.querySelector(".crit-corre-v282");
-      if (!th || !ventana || !texto) return;
+      const salida = caja.querySelector(".crit-txt");
+      const completo = caja.dataset.obj || "";
+      if (!th || !salida || !completo) return;
 
-      // La ventana acompaña al criterio sin salirse de sus columnas. Cuando
-      // el criterio ya pasó de largo se retira, en vez de quedar dibujada
-      // encima de los nombres y la asistencia.
-      // El ancho se mide contra la tabla, no contra la pantalla: la tabla es
+      // El cuadro se mide contra la tabla, no contra la pantalla: la tabla es
       // más angosta por el margen de la página y el cuadro se salía.
       caja.style.width = Math.max(90, z.clientWidth - ancla - 10) + "px";
       const margen = Math.max(0, th.offsetWidth - caja.offsetWidth);
       const deseado = z.scrollLeft + ancla - th.offsetLeft;
-      const x = Math.max(0, Math.min(margen, deseado));
-      caja.style.transform = `translateX(${Math.round(x)}px)`;
+      const x = Math.round(Math.max(0, Math.min(margen, deseado)));
+      caja.style.transform = `translateX(${x}px)`;
       caja.style.visibility = deseado > margen + 2 ? "hidden" : "";
 
-      // La frase termina de leerse justo antes de que el criterio se vaya.
-      const util = Math.max(1, th.offsetLeft + margen - ancla);
-      const sobra = texto.scrollWidth - ventana.clientWidth;
-      if (sobra <= 0) { texto.style.transform = ""; return; }
-      const parte = Math.min(1, Math.max(0, z.scrollLeft / util));
-      texto.style.transform = `translateX(${-Math.round(sobra * parte)}px)`;
+      // Hueco real para las letras: el cuadro menos su relleno y su borde. Se
+      // reserva sitio para el botón + solo cuando el cuadro llega a topar con
+      // él; si no, se desperdiciaban 26 px de texto en todos los casos.
+      const e = getComputedStyle(caja);
+      const reserva = (margen - x) < 30 ? 26 : 4;
+      const hueco = Math.max(20, caja.clientWidth
+        - parseFloat(e.paddingLeft) - parseFloat(e.paddingRight) - reserva);
+
+      REGLA.font = fuenteDe(salida);
+      const tope = inicioFinal(completo, hueco);
+      const parte = Math.min(1, Math.max(0, z.scrollLeft / Math.max(1, th.offsetLeft + margen - ancla)));
+      const desde = Math.round(tope * parte);
+      const trozo = trozoQueCabe(completo, desde, hueco);
+      if (salida.textContent !== trozo) salida.textContent = trozo;
+      caja.dataset.leido = tope === 0 ? "100" : Math.round(100 * desde / tope);
     });
   });
 }
@@ -7838,7 +7875,7 @@ function vistaPlanilla(ev) {
           <th class="izq col-fija" rowspan="3">ESTUDIANTE</th>
           <th rowspan="3">ASIS.</th>
           ${ev.criterios.map((c, j) => `<th class="th-grupo" colspan="${c.indicadores.length * (esEscala(ev) ? 1 : 2)}">
-            <div class="tit-crit"><span class="crit-ventana-v282"><span class="crit-corre-v282"><span class="rot-crit">${esc(c.oa || "Sin OA")}</span>${esc(c.objEval || c.texto || "Objetivo sin redactar")}</span></span></div>
+            <div class="tit-crit" data-obj="${esc((c.oa || "Sin OA") + " · " + (c.objEval || c.texto || "Objetivo sin redactar"))}"><span class="crit-txt"></span></div>
             <button class="btn-mas btn-mas-grupo" data-accion="agregar-indicador" data-j="${j}" title="Agregar indicador" aria-label="Agregar indicador">+</button>
           </th>`).join("")}
           <th rowspan="3">PTS</th><th rowspan="3">NOTA</th><th rowspan="3">OBS</th>
