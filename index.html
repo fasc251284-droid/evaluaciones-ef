@@ -5665,7 +5665,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v284";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v285";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -6996,7 +6996,13 @@ function marcarTablasAnchas() {
 document.addEventListener("scroll", (e) => {
   if (e.target && e.target.classList && e.target.classList.contains("envoltura-tabla")) { marcarTablasAnchas(); correrObjetivos(); }
 }, true);
-window.addEventListener("resize", marcarTablasAnchas);
+/* v285 · Al girar el teléfono o cambiar el alto visible (teclado, barra del
+   navegador) la tabla cambia de ancho. Sin recalcular, el cuadro del objetivo
+   conserva el ancho anterior y se pasa del borde. */
+function reajustarAncho() { marcarTablasAnchas(); encajarTextos(); correrObjetivos(); }
+window.addEventListener("resize", reajustarAncho);
+window.addEventListener("orientationchange", () => setTimeout(reajustarAncho, 250));
+if (window.visualViewport) window.visualViewport.addEventListener("resize", reajustarAncho);
 
 
 /* ---- v279 · Encajar el texto en cuadros de alto fijo ----
