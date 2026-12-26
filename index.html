@@ -2139,7 +2139,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 .planilla-marcar thead tr:first-child>th[rowspan]{font-size:12.5px}
 .planilla-marcar table thead th.th-lnl{background:var(--cab2)!important; font-size:13.5px; padding:5px 2px; text-align:center}
 .planilla-marcar table .th-grupo{border-left:1px solid var(--cabl); text-align:left; padding:9px 0}
-.planilla-marcar .tit-crit{position:sticky; left:160px; display:inline-block; box-sizing:border-box; padding:0 8px; max-width:calc(100vw - 234px); font-size:13px; line-height:1.35; font-weight:800; text-align:center; white-space:normal}
+.planilla-marcar .tit-crit{position:sticky; left:var(--anc-nom); display:inline-block; box-sizing:border-box; padding:0 8px; max-width:calc(100vw - var(--anc-nom) - 74px); font-size:13px; line-height:1.35; font-weight:800; text-align:center; white-space:normal}
 .planilla-marcar .rot-crit{background:rgba(255,255,255,.22)!important; color:#fff!important; font-weight:800; font-size:var(--t-xs); padding:1px 7px}
 .planilla-marcar .btn-mas{width:30px; height:30px; font-size:17px; font-weight:800; border-radius:8px; vertical-align:middle}
 .planilla-marcar table .th-ind{border-left:1px solid var(--cabl); padding:8px 6px; min-width:148px; text-align:center}
@@ -2154,7 +2154,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 .planilla-marcar .cas{display:flex; align-items:center; justify-content:center; margin:0 auto; vertical-align:middle}
 .planilla-marcar td{vertical-align:middle; text-align:center} .planilla-marcar td.izq{text-align:left}
 .planilla-marcar .raya{color:var(--soft)}
-@media(max-width:759px){ .planilla-marcar td.izq,.planilla-marcar th.izq{min-width:160px; width:160px; max-width:160px; white-space:normal; overflow-wrap:break-word; padding-right:4px} .planilla-marcar tr>td:nth-child(2),.planilla-marcar thead tr:first-child>th:nth-child(2){width:46px; min-width:46px; max-width:46px; padding-left:3px; padding-right:3px} }
+@media(max-width:759px){ .planilla-marcar td.izq,.planilla-marcar th.izq{min-width:var(--anc-nom); width:var(--anc-nom); max-width:var(--anc-nom); white-space:normal; overflow-wrap:break-word; padding-right:4px} .planilla-marcar tr>td:nth-child(2),.planilla-marcar thead tr:first-child>th:nth-child(2){width:46px; min-width:46px; max-width:46px; padding-left:3px; padding-right:3px} }
 @media(min-width:760px){ .planilla-marcar .tit-crit{left:230px; max-width:420px} }
 :root[data-tema="oscuro"] .planilla-marcar tbody tr td,:root[data-tema="oscuro"] .planilla-marcar tbody tr:nth-child(even) td.col-fija{background:#14242d}
 :root[data-tema="oscuro"] .planilla-marcar tbody tr.fila-ausente:nth-child(n) td{background:#223540!important}
@@ -2320,6 +2320,25 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 @media screen {
   /* El número del indicador en Resumen heredaba 11 px del contenedor. */
   .logro-item .rotulo .mono{font-size:var(--t-xs)}
+}
+
+
+@media screen {
+  /* La columna del nombre estaba clavada en 160 px: al subir la letra,
+     7 de 24 nombres se partían en dos renglones y las filas quedaban de dos
+     alturas distintas. Ahora crece con la letra, igual que todo lo demás. */
+  :root{--anc-nom:calc(170px * var(--esc))}
+
+  /* Y, pase lo que pase con el nombre, todas las filas miden lo mismo: el
+     alto se reserva en líneas de texto, no en píxeles. */
+  /* El alto se reserva en la celda, no recortando el nombre: así el número
+     y el nombre siguen en la misma línea, como siempre. */
+  /* El alto de la fila lo manda el botón de marcar, que mide 44 px fijos:
+     por eso las filas sin marcar quedaban 8 px más bajas que las marcadas.
+     Reservarlo aquí las deja todas iguales, y la fila igual puede crecer si
+     algún nombre lo necesita. */
+  .planilla-marcar tbody tr>td.col-fija{height:53px; overflow:hidden}
+  .planilla-marcar tbody .student-name-v152{overflow-wrap:break-word}
 }
 
 </style>
@@ -5568,7 +5587,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v277";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v278";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
