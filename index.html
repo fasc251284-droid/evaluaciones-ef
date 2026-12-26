@@ -2388,15 +2388,21 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
      no gastarla, la etiqueta del OA viaja dentro del propio texto y el
      botón + se ancla al extremo derecho del criterio. */
   .planilla-marcar .th-grupo{position:relative}
+  /* Mismo cuadro que los indicadores: fondo claro, borde y esquinas
+     redondeadas. Así el texto aparece y desaparece en los bordes del cuadro
+     y no cortado por el borde de la pantalla. */
   .planilla-marcar .tit-crit{
     /* La posición la lleva correrObjetivos(), no position:sticky: sticky se
        suelta al acabarse su celda y el texto terminaba dibujado encima de
        los estudiantes. */
     position:relative; z-index:5;
-    /* Sin reserva para el +: ese botón va anclado al extremo derecho de su
-       criterio, que a la izquierda de la pantalla no estorba. */
-    width:calc(100vw - var(--anc-nom) - var(--anc-asis) - 6px);
-    box-sizing:border-box; padding:0 2px;
+    background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.4);
+    border-radius:9px;
+    /* Ancho de partida; correrObjetivos() lo ajusta al ancho real de la
+       tabla en cuanto pinta. */
+    width:calc(100vw - var(--anc-nom) - var(--anc-asis) - 24px);
+    box-sizing:border-box; padding:5px 8px;
     display:block; max-height:none; overflow:hidden;
     white-space:nowrap; text-align:left;
   }
@@ -2410,7 +2416,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
   .planilla-marcar .crit-corre-v282{
     display:block; white-space:nowrap; will-change:transform;
   }
-  .planilla-marcar .th-grupo{padding:4px 0}
+  .planilla-marcar .th-grupo{padding:5px 0 6px}
 }
 
 </style>
@@ -5659,7 +5665,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v283";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v284";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -7050,6 +7056,9 @@ function correrObjetivos() {
       // La ventana acompaña al criterio sin salirse de sus columnas. Cuando
       // el criterio ya pasó de largo se retira, en vez de quedar dibujada
       // encima de los nombres y la asistencia.
+      // El ancho se mide contra la tabla, no contra la pantalla: la tabla es
+      // más angosta por el margen de la página y el cuadro se salía.
+      caja.style.width = Math.max(90, z.clientWidth - ancla - 10) + "px";
       const margen = Math.max(0, th.offsetWidth - caja.offsetWidth);
       const deseado = z.scrollLeft + ancla - th.offsetLeft;
       const x = Math.max(0, Math.min(margen, deseado));
