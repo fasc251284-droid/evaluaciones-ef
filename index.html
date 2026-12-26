@@ -337,7 +337,13 @@ textarea{resize:vertical; min-height:76px}
 .obs-boton{background:none; border:0; padding:4px 0; font-size:var(--t-xs); color:var(--azul); text-decoration:underline; text-underline-offset:2px}
 
 /* ---------- Tabla ---------- */
-.envoltura-tabla{overflow-x:auto; border:1px solid var(--line); border-radius:var(--r); background:var(--surface)}
+.envoltura-tabla{overflow-x:auto; border:1px solid var(--line); border-radius:var(--r); background:var(--surface);
+  /* v289 · Sin rebote al llegar al tope: en el iPhone la tabla seguía de
+     largo al soltarla y dejaba el fondo blanco a la vista, a la izquierda
+     y a la derecha. Ahora se detiene en seco en los dos extremos.
+     Solo el eje horizontal: bloquear también el vertical impediría subir y
+     bajar la página con el dedo apoyado en la tabla. */
+  overscroll-behavior-x:none}
 table{border-collapse:collapse; width:100%; font-size:var(--t-sm)}
 th,td{border-bottom:1px solid var(--line); padding:7px 8px; text-align:center; white-space:nowrap}
 th{background:var(--surface-2); font-size:var(--t-xs); font-weight:600; color:var(--soft); text-transform:uppercase; letter-spacing:.03em}
@@ -2103,7 +2109,7 @@ input.student-name-v152,select.student-name-v152{font-family:var(--body)!importa
 }
 
 </style>
-<style>html,body{overscroll-behavior-y:none}</style>
+<style>html,body{overscroll-behavior:none}</style>
 <script>
 /* Pantalla quieta: al llegar arriba o abajo la app no rebota ni se corre. Lo que tiene su propio deslizamiento (ventanas, listas, tablas) sigue igual. */
 (function(){
@@ -5664,7 +5670,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v288";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v289";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -7091,6 +7097,10 @@ function correrObjetivos() {
     }
     if (!ancla) ancla = fila.children[0].offsetWidth;
 
+    // Si el navegador deja rebotar, scrollLeft se sale de rango y los cuadros
+    // saltan durante el rebote: se acota a los límites reales.
+    const desplaz = Math.max(0, Math.min(z.scrollLeft, z.scrollWidth - z.clientWidth));
+
     // Quién ocupa el cuadro: el criterio que más se ve en la zona visible. Así
     // el cuadro nunca queda vacío, ni siquiera al final de la tabla, donde el
     // centro cae sobre las columnas de puntaje y nota.
@@ -7099,8 +7109,8 @@ function correrObjetivos() {
     cajas.forEach((c) => {
       const t = c.closest("th");
       if (!t) return;
-      const visto = Math.min(t.offsetLeft + t.offsetWidth, z.scrollLeft + z.clientWidth)
-                  - Math.max(t.offsetLeft, z.scrollLeft + ancla);
+      const visto = Math.min(t.offsetLeft + t.offsetWidth, desplaz + z.clientWidth)
+                  - Math.max(t.offsetLeft, desplaz + ancla);
       if (visto > mejor) { mejor = visto; dueno = c; }
     });
 
@@ -7122,26 +7132,26 @@ function correrObjetivos() {
       const mas = th.querySelector(".btn-mas-grupo");
       if (mas) {
         const izqBoton = th.offsetLeft + th.offsetWidth - 5 - mas.offsetWidth;
-        mas.style.visibility = izqBoton < z.scrollLeft + ancla ? "hidden" : "";
+        mas.style.visibility = izqBoton < desplaz + ancla ? "hidden" : "";
       }
 
       if (caja !== dueno || sitio < 70) { caja.style.visibility = "hidden"; return; }
       caja.style.visibility = "";
       caja.style.width = Math.round(sitio) + "px";
-      caja.style.transform = `translateX(${Math.round(z.scrollLeft + ancla - th.offsetLeft)}px)`;
+      caja.style.transform = `translateX(${Math.round(desplaz + ancla - th.offsetLeft)}px)`;
 
       // Hueco real para las letras: el cuadro menos su relleno y su borde. Se
       // reserva sitio para el botón + solo cuando el cuadro llega a topar con
       // él; si no, se desperdiciaban 26 px de texto en todos los casos.
       const e = getComputedStyle(caja);
-      const reserva = (th.offsetLeft + th.offsetWidth - (z.scrollLeft + ancla + sitio)) < 30 ? 26 : 4;
+      const reserva = (th.offsetLeft + th.offsetWidth - (desplaz + ancla + sitio)) < 30 ? 26 : 4;
       const hueco = Math.max(20, caja.clientWidth
         - parseFloat(e.paddingLeft) - parseFloat(e.paddingRight) - reserva);
 
       REGLA.font = fuenteDe(salida);
       const tope = inicioFinal(completo, hueco);
       // Avance: cuánto de este criterio ya pasó por detrás de los nombres.
-      const avance = Math.max(0, (z.scrollLeft + ancla) - th.offsetLeft);
+      const avance = Math.max(0, (desplaz + ancla) - th.offsetLeft);
       const parte = Math.min(1, avance / Math.max(1, th.offsetWidth - sitio));
       const desde = Math.round(tope * parte);
       const trozo = trozoQueCabe(completo, desde, hueco);
