@@ -2327,7 +2327,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
   /* La columna del nombre estaba clavada en 160 px: al subir la letra,
      7 de 24 nombres se partían en dos renglones y las filas quedaban de dos
      alturas distintas. Ahora crece con la letra, igual que todo lo demás. */
-  :root{--anc-nom:calc(170px * var(--esc))}
+  :root{--anc-nom:calc(170px * var(--esc)); --anc-asis:46px}
 
   /* Y, pase lo que pase con el nombre, todas las filas miden lo mismo: el
      alto se reserva en líneas de texto, no en píxeles. */
@@ -2383,18 +2383,27 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
      en vez de los 150 px que quedaban después de la columna del nombre: con
      150 px se leían cuatro palabras. La franja de arriba de la celda
      ESTUDIANTE está vacía, así que la ventana se apoya ahí sin tapar nada. */
+  /* La ventana ocupa solo el espacio de los indicadores: arranca donde
+     terminan el nombre y la asistencia, y no se mete encima de ellos. Para
+     no gastarla, la etiqueta del OA viaja dentro del propio texto y el
+     botón + se ancla al extremo derecho del criterio. */
+  .planilla-marcar .th-grupo{position:relative}
   .planilla-marcar .tit-crit{
-    position:sticky; left:0; z-index:5;
-    /* La celda del criterio empieza después del nombre y la asistencia: sin
-       este tiro hacia la izquierda, con la tabla sin correr el objetivo
-       arrancaba fuera de pantalla. */
-    margin-left:calc(-1 * (var(--anc-nom) + 44px));
-    width:calc(100vw - 30px); box-sizing:border-box; padding:0 4px;
-    display:flex; align-items:center; gap:7px;
-    max-height:none; overflow:visible; white-space:nowrap; text-align:left;
+    /* La posición la lleva correrObjetivos(), no position:sticky: sticky se
+       suelta al acabarse su celda y el texto terminaba dibujado encima de
+       los estudiantes. */
+    position:relative; z-index:5;
+    /* Sin reserva para el +: ese botón va anclado al extremo derecho de su
+       criterio, que a la izquierda de la pantalla no estorba. */
+    width:calc(100vw - var(--anc-nom) - var(--anc-asis) - 6px);
+    box-sizing:border-box; padding:0 2px;
+    display:block; max-height:none; overflow:hidden;
+    white-space:nowrap; text-align:left;
   }
-  .planilla-marcar .tit-crit .rot-crit,
-  .planilla-marcar .tit-crit .btn-mas{flex:none}
+  .planilla-marcar .btn-mas-grupo{
+    position:absolute; right:5px; top:50%; transform:translateY(-50%); z-index:6;
+  }
+  .planilla-marcar .crit-corre-v282 .rot-crit{margin-right:6px}
   .planilla-marcar .crit-ventana-v282{
     flex:1 1 auto; min-width:0; overflow:hidden; display:block;
   }
@@ -5650,7 +5659,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v282";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v283";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -7026,14 +7035,34 @@ function encajarTextos(raiz) {
    desplaza la tabla: al llegar a la última columna se terminó de leer. */
 function correrObjetivos() {
   document.querySelectorAll(".envoltura-tabla.planilla").forEach((z) => {
-    const ventana = z.querySelector(".crit-ventana-v282");
-    const texto = z.querySelector(".crit-corre-v282");
-    if (!ventana || !texto) return;
-    const sobra = texto.scrollWidth - ventana.clientWidth;
-    if (sobra <= 0) { texto.style.transform = ""; return; }
+    const fila = z.querySelector("tbody tr");
+    if (!fila || fila.children.length < 2) return;
+    // Donde empiezan los indicadores: después del nombre y la asistencia.
+    const ancla = fila.children[0].offsetWidth + fila.children[1].offsetWidth;
     const recorrido = z.scrollWidth - z.clientWidth;
-    const parte = recorrido > 0 ? Math.min(1, Math.max(0, z.scrollLeft / recorrido)) : 0;
-    texto.style.transform = `translateX(${-Math.round(sobra * parte)}px)`;
+
+    z.querySelectorAll(".tit-crit").forEach((caja) => {
+      const th = caja.closest("th");
+      const ventana = caja.querySelector(".crit-ventana-v282");
+      const texto = caja.querySelector(".crit-corre-v282");
+      if (!th || !ventana || !texto) return;
+
+      // La ventana acompaña al criterio sin salirse de sus columnas. Cuando
+      // el criterio ya pasó de largo se retira, en vez de quedar dibujada
+      // encima de los nombres y la asistencia.
+      const margen = Math.max(0, th.offsetWidth - caja.offsetWidth);
+      const deseado = z.scrollLeft + ancla - th.offsetLeft;
+      const x = Math.max(0, Math.min(margen, deseado));
+      caja.style.transform = `translateX(${Math.round(x)}px)`;
+      caja.style.visibility = deseado > margen + 2 ? "hidden" : "";
+
+      // La frase termina de leerse justo antes de que el criterio se vaya.
+      const util = Math.max(1, th.offsetLeft + margen - ancla);
+      const sobra = texto.scrollWidth - ventana.clientWidth;
+      if (sobra <= 0) { texto.style.transform = ""; return; }
+      const parte = Math.min(1, Math.max(0, z.scrollLeft / util));
+      texto.style.transform = `translateX(${-Math.round(sobra * parte)}px)`;
+    });
   });
 }
 
@@ -7794,8 +7823,8 @@ function vistaPlanilla(ev) {
           <th class="izq col-fija" rowspan="3">ESTUDIANTE</th>
           <th rowspan="3">ASIS.</th>
           ${ev.criterios.map((c, j) => `<th class="th-grupo" colspan="${c.indicadores.length * (esEscala(ev) ? 1 : 2)}">
-            <div class="tit-crit"><span class="rot-crit">${esc(c.oa || "Sin OA")}</span><span class="crit-ventana-v282"><span class="crit-corre-v282">${esc(c.objEval || c.texto || "Objetivo sin redactar")}</span></span>
-            <button class="btn-mas" data-accion="agregar-indicador" data-j="${j}" title="Agregar indicador" aria-label="Agregar indicador">+</button></div>
+            <div class="tit-crit"><span class="crit-ventana-v282"><span class="crit-corre-v282"><span class="rot-crit">${esc(c.oa || "Sin OA")}</span>${esc(c.objEval || c.texto || "Objetivo sin redactar")}</span></span></div>
+            <button class="btn-mas btn-mas-grupo" data-accion="agregar-indicador" data-j="${j}" title="Agregar indicador" aria-label="Agregar indicador">+</button>
           </th>`).join("")}
           <th rowspan="3">PTS</th><th rowspan="3">NOTA</th><th rowspan="3">OBS</th>
         </tr>
