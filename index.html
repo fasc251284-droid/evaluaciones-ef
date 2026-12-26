@@ -2139,7 +2139,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 .planilla-marcar thead tr:first-child>th[rowspan]{font-size:12.5px}
 .planilla-marcar table thead th.th-lnl{background:var(--cab2)!important; font-size:13.5px; padding:5px 2px; text-align:center}
 .planilla-marcar table .th-grupo{border-left:1px solid var(--cabl); text-align:left; padding:9px 0}
-.planilla-marcar .tit-crit{position:sticky; left:var(--anc-nom); display:inline-block; box-sizing:border-box; padding:0 8px; max-width:calc(100vw - var(--anc-nom) - 74px); font-size:13px; line-height:1.35; font-weight:800; text-align:center; white-space:normal}
+.planilla-marcar .tit-crit{position:static; display:block; box-sizing:border-box; padding:0 10px; max-width:100%; font-size:13px; line-height:1.35; font-weight:800; text-align:center; white-space:normal}
 .planilla-marcar .rot-crit{background:rgba(255,255,255,.22)!important; color:#fff!important; font-weight:800; font-size:var(--t-xs); padding:1px 7px}
 .planilla-marcar .btn-mas{width:30px; height:30px; font-size:17px; font-weight:800; border-radius:8px; vertical-align:middle}
 .planilla-marcar table .th-ind{border-left:1px solid var(--cabl); padding:8px 6px; min-width:148px; text-align:center}
@@ -2155,7 +2155,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 .planilla-marcar td{vertical-align:middle; text-align:center} .planilla-marcar td.izq{text-align:left}
 .planilla-marcar .raya{color:var(--soft)}
 @media(max-width:759px){ .planilla-marcar td.izq,.planilla-marcar th.izq{min-width:var(--anc-nom); width:var(--anc-nom); max-width:var(--anc-nom); white-space:normal; overflow-wrap:break-word; padding-right:4px} .planilla-marcar tr>td:nth-child(2),.planilla-marcar thead tr:first-child>th:nth-child(2){width:46px; min-width:46px; max-width:46px; padding-left:3px; padding-right:3px} }
-@media(min-width:760px){ .planilla-marcar .tit-crit{left:230px; max-width:420px} }
+@media(min-width:760px){ .planilla-marcar .tit-crit{max-width:100%} }
 :root[data-tema="oscuro"] .planilla-marcar tbody tr td,:root[data-tema="oscuro"] .planilla-marcar tbody tr:nth-child(even) td.col-fija{background:#14242d}
 :root[data-tema="oscuro"] .planilla-marcar tbody tr.fila-ausente:nth-child(n) td{background:#223540!important}
 :root[data-tema="oscuro"] .planilla-marcar tbody tr:nth-child(even) td,:root[data-tema="oscuro"] .planilla-marcar tbody tr:nth-child(even) td.col-fija{background:#192c37}
@@ -2364,10 +2364,16 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 
 
 @media screen {
-  /* Aquí NO se aplica el encaje: el enunciado es largo y achicarlo lo dejaría
-     en 10 px y aun así cortado. Va legible y recortado a dos líneas, porque
-     completo ya está en la tarjeta de arriba de la tabla. */
-  .planilla-marcar .tit-crit{max-height:2.7em; overflow:hidden}
+  /* El objetivo ya no va pegado al borde: viaja con las columnas de su
+     criterio, que entre todas dan ancho de sobra para la frase completa.
+     Así se lee entero, sin recortarlo ni achicarlo. */
+  .planilla-marcar .tit-crit{
+    max-height:none; overflow:visible; white-space:normal;
+    text-align:center; line-height:1.3;
+  }
+  .planilla-marcar .tit-crit .rot-crit{margin-right:5px}
+  .planilla-marcar .crit-ventana-v280,
+  .planilla-marcar .crit-corre-v280{display:inline; white-space:normal}
 }
 
 </style>
@@ -5616,7 +5622,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v279";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v280";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -6985,6 +6991,7 @@ function encajarTextos(raiz) {
   });
 }
 
+
 function pintar() {
   if (impresionEnCurso) { repintarTrasImpresion = true; return; }
   document.body.classList.toggle("modo-cancha-activo", !!S.modoCancha);
@@ -7741,7 +7748,7 @@ function vistaPlanilla(ev) {
           <th class="izq col-fija" rowspan="3">ESTUDIANTE</th>
           <th rowspan="3">ASIS.</th>
           ${ev.criterios.map((c, j) => `<th class="th-grupo" colspan="${c.indicadores.length * (esEscala(ev) ? 1 : 2)}">
-            <div class="tit-crit"><span class="rot-crit">${esc(c.oa || "Sin OA")}</span> ${esc(c.objEval || recorte(c.texto || "Objetivo sin redactar", 150))}
+            <div class="tit-crit"><span class="rot-crit">${esc(c.oa || "Sin OA")}</span> <span class="crit-ventana-v280"><span class="crit-corre-v280">${esc(c.objEval || c.texto || "Objetivo sin redactar")}</span></span>
             <button class="btn-mas" data-accion="agregar-indicador" data-j="${j}" title="Agregar indicador" aria-label="Agregar indicador">+</button></div>
           </th>`).join("")}
           <th rowspan="3">PTS</th><th rowspan="3">NOTA</th><th rowspan="3">OBS</th>
