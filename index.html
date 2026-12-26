@@ -946,9 +946,13 @@ th.col-fija{background:var(--surface-2); z-index:3}
   .leyenda-oa{break-inside:avoid}
   .leyenda-oa .oa-titulo{break-after:avoid}
   .nota-dua,.nota-med{break-inside:avoid}
-  .hoja-impresion .tabla-leyenda{width:auto; margin:0 0 6px}
-  .hoja-impresion .tabla-leyenda td{border:0; padding:1px 10px 1px 0; vertical-align:top}
-  .hoja-impresion .tabla-leyenda .c-n{text-align:right; color:#3a4a54}
+  .hoja-impresion .tabla-leyenda{width:100%; margin:0 0 8px; border-collapse:collapse}
+  .hoja-impresion .tabla-leyenda th{background:var(--surface-2); font-size:7.5px;
+    letter-spacing:.06em; text-transform:uppercase; color:#3a4a54; font-weight:700;
+    text-align:left; padding:4px 6px; border:1px solid var(--line)}
+  .hoja-impresion .tabla-leyenda th.c-n{text-align:center}
+  .hoja-impresion .tabla-leyenda td{border:1px solid var(--line); padding:3px 6px; vertical-align:middle}
+  .hoja-impresion .tabla-leyenda .c-n{text-align:center; color:#3a4a54; width:9mm}
 
   .leyenda-escala{margin:0 0 4px; font-size:9px}
   .nota-dua{font-size:8px; line-height:1.4; margin:0 0 6px; padding:4px 7px;
@@ -5508,7 +5512,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v275";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v276";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -6542,7 +6546,23 @@ function piezasPdf(zona, util, regla, nivel) {
     else if (/obs-informe/.test(c)) out.push(nota(nodo, LINEA_PDF, "#f4f8fa"));
     else if (/rot-informe/.test(c)) titulo({ text: texto(nodo), fontSize: 11, bold: true, color: AZUL_PDF, margin: [0, 6, 0, 4] }, nodo.nextElementSibling);
     else if (/eval-titulo/.test(c)) titulo({ text: tramosPdf(nodo), fontSize: 9.3, margin: [0, 5, 0, 3] }, nodo.nextElementSibling);
-    else if (/tabla-leyenda/.test(c)) out.push({ margin: [0, 0, 0, 5], layout: "noBorders", table: { widths: [12, "auto", "*"], body: [...nodo.querySelectorAll("tr")].map((tr) => [...tr.children].map((x, k) => ({ text: tramosPdf(x), fontSize: 8.5, alignment: k ? "left" : "right", margin: [0, -1, 0, -1] }))) } });
+    else if (/tabla-leyenda/.test(c)) {
+      // Un cuadro con bordes y encabezado, como la ficha del curso: en lista
+      // suelta las fechas no quedaban alineadas de una fila a otra.
+      const filasL = [...nodo.querySelectorAll("tr")];
+      out.push({ margin: [0, 0, 0, 7],
+        layout: { hLineWidth: () => 0.7, vLineWidth: () => 0.7,
+                  hLineColor: () => LINEA_PDF, vLineColor: () => LINEA_PDF,
+                  paddingTop: () => 2.5, paddingBottom: () => 2.5 },
+        table: { headerRows: 1,
+          widths: filasL[0].children.length === 4 ? [16, "auto", 54, "*"] : [16, "*", 54],
+          body: filasL.map((tr, f) => [...tr.children].map((x, k) => ({
+            text: tramosPdf(x), fontSize: 8.5,
+            bold: f === 0 || k === 1,
+            color: f === 0 ? "#3a4a54" : "#111",
+            fillColor: f === 0 ? "#e4f0f8" : undefined,
+            alignment: k === 0 ? "center" : "left" }))) } });
+    }
     else if (nodo.tagName === "TABLE") out.push(tabla(nodo));
     else if (texto(nodo)) out.push({ text: tramosPdf(nodo), fontSize: 9, color: "#46596a", alignment: /center/.test(nodo.getAttribute("style") || "") ? "center" : "left", margin: [0, -3, 0, 8] });
   };
@@ -10868,11 +10888,21 @@ function imprimirNotasCurso() {
     </tr>`).join("")}</tbody></table>
 
     <p class="rot-informe">Notas por estudiante</p>
-    <table class="tabla-leyenda"><tbody>${evs.map((ev, k) => `<tr>
+    ${(() => {
+      // La columna "Detalle" solo se dibuja si alguna lista tiene algo que
+      // poner ahí; si no, quedaba media hoja de guiones.
+      const detalleDe = (ev) => [pesoDe(ev) !== 1 ? `peso ${pesoDe(ev)}` : "", rotuloTipo(ev) || ""]
+        .filter(Boolean).join(" · ");
+      const hayDetalle = evs.some((ev) => detalleDe(ev));
+      return `<table class="tabla-leyenda">
+      <thead><tr><th class="c-n">N°</th><th class="izq">Lista de evaluación</th>
+        <th class="izq">Fecha</th>${hayDetalle ? `<th class="izq">Detalle</th>` : ""}</tr></thead>
+      <tbody>${evs.map((ev, k) => `<tr>
       <td class="c-n mono">${k + 1}</td>
       <td class="izq"><b>${esc(ev.nombre)}</b></td>
-      <td class="izq">${fechaLarga(ev.fecha)}${pesoDe(ev) !== 1 ? ` · peso ${pesoDe(ev)}` : ""}${
-        rotuloTipo(ev) ? ` · ${rotuloTipo(ev)}` : ""}</td></tr>`).join("")}</tbody></table>
+      <td class="izq mono">${fechaLarga(ev.fecha)}</td>
+      ${hayDetalle ? `<td class="izq">${detalleDe(ev) || "—"}</td>` : ""}</tr>`).join("")}</tbody></table>`;
+    })()}
     ${trozosTabla(filas.map((f, i) => ({ ...f, n: i + 1 })), 18, 34).map((trozo, t) => `
     <table class="tabla-consolidado${t ? " tabla-continua" : ""}">
       <colgroup>
@@ -10934,7 +10964,15 @@ function imprimirConsolidado() {
     <tbody>${trozo.map((f) => `<tr><td class="c-n">${f.n}</td><td class="c-nom izq">${esc(f.nom || "—")}</td>
       ${f.notas.map((n) => `<td class="c-nota">${n === null ? "—" : num1(n)}</td>`).join("")}
       <td class="c-nota">${num1(f.prom)}</td></tr>`).join("")}</tbody></table>`).join("")}
-    <ol class="leyenda-oa" style="margin-top:6px">${evs.map((ev, k) => `<li><b>${k + 1}</b> ${esc(ev.nombre)} · ${fechaLarga(ev.fecha)}${pesoDe(ev) !== 1 ? ` · peso ${pesoDe(ev)}` : ""}</li>`).join("")}</ol>`;
+    <p class="rot-informe">Qué lista es cada número</p>
+    <table class="tabla-leyenda">
+      <thead><tr><th class="c-n">N°</th><th class="izq">Lista de evaluación</th>
+        <th class="izq">Fecha</th>${evs.some((ev) => pesoDe(ev) !== 1) ? `<th class="izq">Detalle</th>` : ""}</tr></thead>
+      <tbody>${evs.map((ev, k) => `<tr>
+      <td class="c-n mono">${k + 1}</td>
+      <td class="izq"><b>${esc(ev.nombre)}</b></td>
+      <td class="izq mono">${fechaLarga(ev.fecha)}</td>
+      ${evs.some((e) => pesoDe(e) !== 1) ? `<td class="izq">${pesoDe(ev) !== 1 ? `peso ${pesoDe(ev)}` : "—"}</td>` : ""}</tr>`).join("")}</tbody></table>`;
   imprimirVentanaSegura();
 }
 
