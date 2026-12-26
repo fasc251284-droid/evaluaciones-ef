@@ -5664,7 +5664,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v286";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v287";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -7090,26 +7090,43 @@ function correrObjetivos() {
       const completo = caja.dataset.obj || "";
       if (!th || !salida || !completo) return;
 
-      // El cuadro se mide contra la tabla, no contra la pantalla: la tabla es
-      // más angosta por el margen de la página y el cuadro se salía.
-      caja.style.width = Math.max(90, z.clientWidth - ancla - 10) + "px";
-      const margen = Math.max(0, th.offsetWidth - caja.offsetWidth);
-      const deseado = z.scrollLeft + ancla - th.offsetLeft;
-      const x = Math.round(Math.max(0, Math.min(margen, deseado)));
-      caja.style.transform = `translateX(${x}px)`;
-      caja.style.visibility = deseado > margen + 2 ? "hidden" : "";
+      // v287 · El cuadro ocupa lo que de verdad hay disponible: la parte de las
+      // columnas de ESTE criterio que cae dentro de la tabla visible. Antes el
+      // ancho se tomaba de la pantalla y se colocaba desde el inicio de cada
+      // criterio, así que los criterios que aún estaban a la derecha dibujaban
+      // su cuadro cientos de píxeles fuera del borde de la tabla.
+      const bordeDer = z.scrollLeft + z.clientWidth - 6;
+      const izqV = Math.max(th.offsetLeft, z.scrollLeft + ancla);
+      const derV = Math.min(th.offsetLeft + th.offsetWidth, bordeDer);
+      const sitio = derV - izqV;
+
+      // El botón + va anclado al extremo derecho de su criterio y viaja con
+      // él. Cuando ese extremo pasa por detrás de la columna de estudiantes,
+      // el botón quedaba dibujado encima de los nombres: se retira.
+      const mas = th.querySelector(".btn-mas-grupo");
+      if (mas) {
+        const izqBoton = th.offsetLeft + th.offsetWidth - 5 - mas.offsetWidth;
+        mas.style.visibility = izqBoton < z.scrollLeft + ancla ? "hidden" : "";
+      }
+
+      if (sitio < 70) { caja.style.visibility = "hidden"; return; }
+      caja.style.visibility = "";
+      caja.style.width = Math.round(sitio) + "px";
+      caja.style.transform = `translateX(${Math.round(izqV - th.offsetLeft)}px)`;
 
       // Hueco real para las letras: el cuadro menos su relleno y su borde. Se
       // reserva sitio para el botón + solo cuando el cuadro llega a topar con
       // él; si no, se desperdiciaban 26 px de texto en todos los casos.
       const e = getComputedStyle(caja);
-      const reserva = (margen - x) < 30 ? 26 : 4;
+      const reserva = (th.offsetLeft + th.offsetWidth - derV) < 30 ? 26 : 4;
       const hueco = Math.max(20, caja.clientWidth
         - parseFloat(e.paddingLeft) - parseFloat(e.paddingRight) - reserva);
 
       REGLA.font = fuenteDe(salida);
       const tope = inicioFinal(completo, hueco);
-      const parte = Math.min(1, Math.max(0, z.scrollLeft / Math.max(1, th.offsetLeft + margen - ancla)));
+      // Avance: cuánto de este criterio ya pasó por detrás de los nombres.
+      const avance = Math.max(0, (z.scrollLeft + ancla) - th.offsetLeft);
+      const parte = Math.min(1, avance / Math.max(1, th.offsetWidth - sitio));
       const desde = Math.round(tope * parte);
       const trozo = trozoQueCabe(completo, desde, hueco);
       if (salida.textContent !== trozo) salida.textContent = trozo;
