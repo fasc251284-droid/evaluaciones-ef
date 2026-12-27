@@ -5842,7 +5842,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v302";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v303";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -12582,6 +12582,16 @@ function pedirRestaurar() {
    casillas se quedan en su medida y lo que sobra se lo lleva la columna del
    nombre, donde sí sirve: caben nombres largos sin achicar la letra. */
 .planilla-marcar .celda-tap{ width:46px !important }
+
+/* ---- Resumen y Nómina: fuera las dos columnas ----
+   La v293 las repartió en dos columnas que se equilibran solas. Con tarjetas
+   cortas funciona, pero aquí una sola tarjeta es larguísima (el logro por
+   estudiante son 1.700 px, la nómina 1.801) y la otra columna se queda vacía:
+   660 px en blanco en Resumen y 557 en Nómina. Eso es el espacio en blanco
+   grande. Consolidado no lo tenía porque ahí todo va a lo ancho, y por eso
+   estaba bien. Ahora estas dos se comportan igual. */
+.seccion-resumen-v147, .seccion-curso-v147{ columns:1 !important }
+.seccion-resumen-v147 > *, .seccion-curso-v147 > *{ break-inside:auto }
 .planilla-marcar thead th.th-lnl{ width:46px !important }
 .planilla-marcar thead th.izq, .planilla-marcar tbody td.izq{ width:100% }
 .planilla-marcar tbody td{ padding-top:2px !important; padding-bottom:2px !important }
