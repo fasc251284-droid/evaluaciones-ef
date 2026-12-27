@@ -5765,7 +5765,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v297";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v298";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -8637,28 +8637,47 @@ const CLAVE_GEMINI = PREFIJO + "gemini";
 /* Google retira modelos seguido (ya pasó con 2.0 y 2.5): en vez de depender de
    una lista fija, se le pregunta a Gemini qué modelos Flash hay y se usa el más
    nuevo. La lista se guarda un día; si un modelo falla, se vuelve a preguntar. */
-const RESPALDO_GEMINI = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-flash"];
+const RESPALDO_GEMINI = ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-3.6-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+/* Los 1.x y 2.x ya no se entregan a claves nuevas: no se piden nunca. */
+const geminiViejo = (m) => /^gemini-[12](\.|-|$)/.test(m);
+/* Solo modelos con cupo gratis: Flash, Hydrogen, Helium y Flash-Lite. Cada uno tiene su propio cupo, así que se alternan familias. */
+function ordenGemini(nombres) {
+  const ver = (n) => { const m = n.match(/^gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
+  const N = nombres.filter((n) => /^gemini-/.test(n) && !geminiViejo(n) && !/(image|tts|audio|live|embed|thinking|exp|8b|computer|robotics|customtools|omni|transcribe|translate|latest)/.test(n))
+    .sort((a, b) => (/preview/.test(a) - /preview/.test(b)) || ver(b) - ver(a) || a.length - b.length);
+  const F = N.filter((n) => /flash/.test(n) && !/lite/.test(n)), L = N.filter((n) => /flash-lite/.test(n)), H = N.find((n) => /hydrogen/.test(n)), X = N.find((n) => /helium/.test(n));
+  /* Familias que Google agregue más adelante: quedan al final, de respaldo */
+  const O = N.filter((n) => !/flash|hydrogen|helium|pro|carbon|argon|neon|ultra/.test(n)).slice(0, 2);
+  return [F[0], H, F[1], X, L[0], F[2], L[1], ...O].filter(Boolean);
+}
+/* Modelos que esta clave no puede usar (404): se recuerdan tres días para no volver a pedirlos. */
+const vetoGemini = {
+  leer(k, clave) { try { const v = JSON.parse(localStorage.getItem(k + ":no") || "null"); return v && v.k === clave.slice(-6) && Date.now() - v.t < 3 * 86400000 ? v.L : []; } catch { return []; } },
+  sumar(k, clave, m) { try { const L = vetoGemini.leer(k, clave); if (!L.includes(m)) localStorage.setItem(k + ":no", JSON.stringify({ k: clave.slice(-6), t: Date.now(), L: L.concat(m) })); } catch {} }
+};
+/* Por qué no respondió ningún modelo, en palabras simples. E: [estado, si es el cupo del día] de cada intento */
+function motivoGemini(E) {
+  if (E.some((x) => x[0] >= 500)) return "Google está saturado en este momento. Intenta de nuevo en unos minutos.";
+  const c = E.filter((x) => x[0] === 429);
+  if (c.length) return c.every((x) => x[1]) ? "Se acabó el límite gratis de hoy en Google. Se renueva cada madrugada." : "Se alcanzó el límite gratis por ahora. Espera un minuto y vuelve a intentar.";
+  return "Tu clave no tiene acceso a la IA de Google. Crea una nueva en aistudio.google.com/apikey y cámbiala en Ajustes.";
+}
 async function modelosGemini(clave, guardarEn) {
-  try { const g = JSON.parse(localStorage.getItem(guardarEn) || "null"); if (g && Date.now() - g.t < 86400000 && g.lista && g.lista.length) return g.lista.concat(RESPALDO_GEMINI.filter((m) => !g.lista.includes(m))); } catch {}
+  const no = vetoGemini.leer(guardarEn, clave), junta = (l) => [...new Set(l.filter((m) => !geminiViejo(m)).concat(RESPALDO_GEMINI))].filter((m) => !no.includes(m));
+  try { const g = JSON.parse(localStorage.getItem(guardarEn) || "null"); if (g && Date.now() - g.t < 86400000 && g.lista && g.lista.length) return junta(g.lista); } catch {}
   let lista = [];
   try {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": clave } });
     if (r.ok) {
       const j = await r.json();
-      const ver = (n) => { const m = n.match(/^gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
-      lista = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
-        .map((m) => String(m.name || "").replace(/^models\//, ""))
-        .filter((n) => /^gemini-[\d.]+-(pro|flash)/.test(n) && !/(lite|image|tts|audio|live|embed|thinking|exp|8b|computer|robotics|customtools)/.test(n))
-        /* Flash primero: es el rápido. Pro queda de respaldo si Flash no está disponible. */
-        .sort((a, b) => (/-flash/.test(b) - /-flash/.test(a)) || ver(b) - ver(a) || (/preview/.test(a) - /preview/.test(b)) || a.length - b.length)
-        .slice(0, 5);
+      lista = ordenGemini((j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => String(m.name || "").replace(/^models\//, "")));
       if (lista.length) localStorage.setItem(guardarEn, JSON.stringify({ t: Date.now(), lista }));
     }
   } catch {}
-  return lista.concat(RESPALDO_GEMINI.filter((m) => !lista.includes(m)));
+  return junta(lista);
 }
 /* Cuando Google avisa que un modelo ya no está, suele nombrar el que lo reemplaza. */
-const modelosSugeridos = (msg) => [...String(msg).matchAll(/models\/(gemini-[\w.-]+?)(?=[\s,;)]|\.\s|\.?$)/g)].map((m) => m[1]);
+const modelosSugeridos = (msg) => [...String(msg).matchAll(/models\/(gemini-[\w.-]+?)(?=[\s,;)]|\.\s|\.?$)/g)].map((m) => m[1]).filter((m) => !geminiViejo(m));
 const modeloNoSirve = (status, msg) => status === 404 || status === 429 || status >= 500 ||
   /not found|not supported|no longer available|deprecated|retired|overloaded|quota/i.test(msg);
 const MAX_FOTOS_LIBRO = 4;
@@ -8943,11 +8962,12 @@ async function leerConGemini(texto, fotos) {
   /* Un modelo que respondió "sin cupo" se deja de lado unas horas, para no gastar un intento cada vez. */
   let sinCupo = {}; try { sinCupo = JSON.parse(localStorage.getItem("evalef:modelos:sincupo") || "{}"); } catch {}
   const ahora = Date.now();
-  const cola = todos.filter((m) => !(sinCupo[m] && ahora - sinCupo[m] < 6 * 3600000));
+  const cola = todos.filter((m) => !(sinCupo[m] > ahora));
   if (!cola.length) cola.push(...todos);
   const probados = new Set();
   let ultimoEstado = 0;
-  while (cola.length && probados.size < 7) {
+  const E = [], caidos = []; let vuelta = 0, intentos = 0;
+  while (cola.length && intentos++ < 14) {
     const m = cola.shift();
     if (probados.has(m)) continue;
     probados.add(m);
@@ -8970,7 +8990,7 @@ async function leerConGemini(texto, fotos) {
       if (!t) throw new Error("No se obtuvo respuesta. Intenta de nuevo.");
       return t;
     }
-    let msg = ""; try { msg = ((await r.json()).error || {}).message || ""; } catch {}
+    let msg = "", dia = false; try { const cu = await r.json(); msg = (cu.error || {}).message || ""; dia = /PerDay/i.test(JSON.stringify(cu)); } catch {}
     if ((r.status === 400 && /api key/i.test(msg)) || r.status === 401) throw new Error("La clave de Gemini no funcionó. Revisa que esté completa o crea una nueva, y cámbiala abajo.");
     if (r.status === 403) throw new Error("La clave no tiene permiso. Crea una nueva en aistudio.google.com/apikey.");
     if (r.status === 400 && /thinking/i.test(msg) && !sinPensar.has(m)) {
@@ -8982,15 +9002,19 @@ async function leerConGemini(texto, fotos) {
     ultimo = msg || "Error " + r.status; ultimoEstado = r.status;
     /* Modelo retirado, sin cupo gratis o caído: se prueba el siguiente. */
     if (modeloNoSirve(r.status, msg)) {
-      if (r.status === 429) { sinCupo[m] = Date.now(); try { localStorage.setItem("evalef:modelos:sincupo", JSON.stringify(sinCupo)); } catch {} }
+      E.push([r.status, dia]);
+      if (r.status === 429) { sinCupo[m] = Date.now() + (dia ? 6 * 3600000 : 90000); try { localStorage.setItem("evalef:modelos:sincupo", JSON.stringify(sinCupo)); } catch {} }
       else localStorage.removeItem("evalef:modelos");
+      if (r.status === 404) vetoGemini.sumar("evalef:modelos", clave, m);
+      if (r.status >= 500) caidos.push(m);
       cola.unshift(...modelosSugeridos(msg).filter((x) => !probados.has(x)));
+      /* Google saturado: se espera un poco y se prueba una vez más */
+      if (!cola.some((x) => !probados.has(x)) && caidos.length && !vuelta) { vuelta = 1; await new Promise((z) => setTimeout(z, 4000)); caidos.slice(0, 2).forEach((x) => { probados.delete(x); cola.push(x); }); }
       continue;
     }
     throw new Error(ultimo);
   }
-  if (ultimoEstado === 429) throw new Error("Se alcanzó el límite gratis por ahora. Espera un minuto y vuelve a intentar.");
-  throw new Error("No se pudo leer la foto: Google no tiene un modelo disponible para esta clave en este momento. Intenta de nuevo más tarde. (" + ultimo + ")");
+  throw new Error("No se pudo leer la foto. " + motivoGemini(E));
 }
 
 function jsonDeRespuesta(txt) {
