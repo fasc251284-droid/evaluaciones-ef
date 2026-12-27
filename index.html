@@ -2457,8 +2457,8 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 .fila:has(> [data-accion="word"]),
 .fila:has(> [data-accion="word-indicadores"]),
 .fila:has(> [data-accion="excel"]){
-  display:grid; grid-template-columns:repeat(auto-fit,minmax(158px,1fr));
-  gap:9px; align-items:stretch;
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(146px,1fr));
+  gap:8px; align-items:stretch;
 }
 .btn[data-accion="imprimir"],
 .btn[data-accion="pdf-indicadores"],
@@ -2471,12 +2471,12 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 .btn[data-accion="word"],
 .btn[data-accion="word-indicadores"],
 .btn[data-accion="excel"]{
-  display:flex !important; align-items:center; justify-content:flex-start; gap:10px;
+  display:flex !important; align-items:center; justify-content:flex-start; gap:8px;
   width:100% !important; min-width:0 !important; max-width:none !important;
-  min-height:56px !important; padding:10px 13px;
-  border-radius:14px; border:1px solid var(--borde-fmt);
+  min-height:44px !important; padding:7px 11px;
+  border-radius:11px; border:1px solid var(--borde-fmt);
   background:var(--fondo-fmt); color:var(--tinta-fmt);
-  font-weight:750; font-size:var(--t-sm); line-height:1.2; text-align:left;
+  font-weight:700; font-size:var(--t-xs); line-height:1.15; text-align:left;
   box-shadow:none;
 }
 .btn[data-accion="pdf-indicadores"]:active,
@@ -2500,7 +2500,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 .btn[data-accion="word-indicadores"]::before,
 .btn[data-accion="excel"]::before{
   content:"" !important;
-  flex:0 0 auto; width:26px; height:26px; margin:0 !important;
+  flex:0 0 auto; width:20px; height:20px; margin:0 !important;
   background:var(--tinta-fmt);
   -webkit-mask:var(--ico-fmt) center/contain no-repeat;
           mask:var(--ico-fmt) center/contain no-repeat;
@@ -5841,7 +5841,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v299";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v300";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
