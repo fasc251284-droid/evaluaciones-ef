@@ -2671,6 +2671,124 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
   .tarjeta, .panel-portada-v147{padding:20px 22px}
   .mis-listas-v146, .acciones-v146, .panorama-v130{padding:16px 18px}
 }
+
+/* ================= v295 · Un aspecto de app de hoy =================
+   La v294 fue una limpieza, no un cambio de aspecto: mismos colores, mismo
+   armazón azul oscuro. Lo primero que se ve de una app es su armazón, y el
+   de aquí era un bloque azul con filete dorado, de hace diez años. Ahora:
+   cabecera clara, fondo neutro y cálido, más aire y tipografía más grande.
+   El azul del colegio se mantiene, pero como acento, no como fondo. */
+:root{
+  --bg:#f6f7f9;
+  --surface:#fff;
+  --surface-2:#f1f3f6;
+  --ink:#16222e;
+  --soft:#5e6b7a;
+  --line:#e6e9ee;
+  --linea-suave:#e9ecf1;
+  --azul:#1668b3;
+  --azul-oscuro:#0f4c81;
+  --azul-claro:#e9f2fb;
+  --logro:#13855c;
+  --logro-claro:#e8f6ef;
+  --oro:#c9820a;
+  --r-xs:10px; --r-s:13px; --r:16px; --r-lg:22px;
+  --t-micro:calc(11.5px * var(--esc));
+  --t-xs:calc(13px * var(--esc));
+  --t-sm:calc(14.5px * var(--esc));
+  --t-base:calc(15.5px * var(--esc));
+  --t-md:calc(17px * var(--esc));
+  --t-lg:calc(19px * var(--esc));
+  --t-xl:calc(24px * var(--esc));
+  --t-2xl:calc(31px * var(--esc));
+}
+body{background:var(--bg); color:var(--ink)}
+
+/* Cabecera clara. El escudo y el curso pasan a primer plano sobre blanco, y
+   el azul queda para lo que hay que mirar. */
+.barra-sup{
+  background:rgba(255,255,255,.88) !important;
+  -webkit-backdrop-filter:saturate(180%) blur(14px);
+          backdrop-filter:saturate(180%) blur(14px);
+  color:var(--ink) !important;
+  border-bottom:1px solid var(--line) !important;
+}
+.barra-sup .marca, .barra-sup .interior::before{color:var(--ink) !important}
+.barra-sup .marca small{color:var(--soft) !important; opacity:1}
+.barra-sup .estado{color:var(--soft) !important; opacity:1}
+.barra-sup .escudo-barra{filter:none}
+/* El selector de curso: era texto blanco sobre fondo translúcido, pensado
+   para la cabecera azul. Sobre la cabecera clara quedaba invisible. */
+.barra-sup .pildora-curso{
+  background:var(--azul-claro) !important;
+  border:1px solid #d1e4f6 !important;
+  border-radius:999px !important;
+  padding:7px 14px !important;
+}
+.barra-sup .pildora-curso, .barra-sup .pildora-curso *{color:var(--azul-oscuro) !important}
+.barra-sup .pildora-curso svg{stroke:currentColor !important; fill:none !important; opacity:.9}
+.barra-sup .pildora-curso:hover{background:#dfecf9 !important}
+.barra-sup select{
+  background:var(--surface-2) !important; color:var(--ink) !important;
+  border:1px solid var(--line) !important; border-radius:999px !important;
+}
+/* El escudo, más grande y sin recuadro, como en el resto de sus trabajos. */
+.barra-sup .escudo-barra{
+  width:44px !important; height:44px !important;
+  background:none !important; border:0 !important; box-shadow:none !important;
+}
+
+/* Más aire y esquinas más suaves: es lo que distingue una app de ahora de
+   una de hace unos años. */
+.tarjeta, .panel-portada-v147, .eval-hero,
+.metrics-v130, .acciones-v146, .panorama-v130, .mis-listas-v146, .foco-v130,
+.envoltura-tabla{border-radius:var(--r-lg) !important}
+.tarjeta, .panel-portada-v147{padding:18px}
+@media (min-width:1100px){
+  .tarjeta, .panel-portada-v147{padding:22px 24px}
+}
+
+/* Títulos con más presencia y texto con más respiro. */
+h2, .panel-portada-v147 > h2{font-size:var(--t-xl); letter-spacing:-.02em; line-height:1.18}
+h3, h4{letter-spacing:-.01em}
+p, li, td, .sub{line-height:1.5}
+
+/* El carril de pestañas, más alto y con la pastilla bien marcada. */
+.pestanas{background:var(--surface-2) !important; padding:5px !important}
+.pestana{padding:11px 8px !important; font-size:var(--t-sm)}
+
+/* Estados en pastillas suaves en vez de texto de color suelto. */
+.metric-logro strong{color:var(--logro) !important}
+.metric-prom{background:var(--azul-claro) !important; border-color:#d3e6f7 !important}
+
+/* v295 · Las cifras de Resumen y Consolidado son otro componente y se habían
+   quedado con el bloque azul casi negro. Mismo trato que las de Evaluar. */
+.seccion-v147 .metricas{gap:10px !important; background:none !important; border:0 !important}
+.seccion-v147 .metrica{
+  background:#fff !important; border:1px solid var(--linea-suave) !important;
+  border-radius:var(--r) !important; box-shadow:none !important;
+  color:var(--ink) !important;
+}
+.seccion-v147 .metrica:first-child{
+  background:var(--azul-claro) !important; border-color:#d1e4f6 !important;
+}
+.seccion-v147 .metrica:first-child b,
+.seccion-v147 .metrica:first-child strong{color:var(--azul-oscuro) !important}
+.seccion-v147 .metrica b, .seccion-v147 .metrica strong{color:var(--ink) !important}
+.seccion-v147 .metrica span{color:var(--soft) !important}
+
+/* v295 · El filete azul con línea dorada encima de cada portada es el mismo
+   adorno que se quitó de la cabecera. Fuera: la tarjeta se identifica por su
+   contenido, no por una banda de color. El padding de arriba que lo dejaba
+   libre ya no hace falta. */
+.seccion-v147 .panel-portada-v147::before,
+.seccion-v147 .panel-portada-v147::after{content:none !important}
+.seccion-resumen-v147 .panel-portada-v147,
+.seccion-curso-v147 .panel-portada-v147,
+.seccion-consolidado-v147 .panel-portada-v147{padding-top:20px !important}
+@media (min-width:1100px){
+  .seccion-v147 .panel-portada-v147{padding-top:22px !important}
+}
 </style>
 </head>
 <body>
@@ -5917,7 +6035,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v294";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v295";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
