@@ -5914,7 +5914,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v304";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v305";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -6968,6 +6968,12 @@ function piezasPdf(zona, util, regla, nivel) {
             color: f === 0 ? "#3a4a54" : "#111",
             fillColor: f === 0 ? "#e4f0f8" : undefined,
             alignment: k === 0 ? "center" : "left" }))) } });
+    }
+    else if (nodo.tagName === "IMG") {
+      /* El gráfico del panorama. El ancho viene en puntos desde el marcado;
+         nunca más ancho que la caja útil de la hoja. */
+      const w = Number(nodo.getAttribute("data-ancho-pt")) || util;
+      if (nodo.getAttribute("src")) out.push({ image: nodo.getAttribute("src"), width: Math.min(util, w), margin: [0, 2, 0, 10] });
     }
     else if (nodo.tagName === "TABLE") out.push(tabla(nodo));
     else if (texto(nodo)) out.push({ text: tramosPdf(nodo), fontSize: 9, color: "#46596a", alignment: /center/.test(nodo.getAttribute("style") || "") ? "center" : "left", margin: [0, -3, 0, 8] });
@@ -11699,6 +11705,95 @@ function imprimirNotasCurso() {
   imprimirVentanaSegura();
 }
 
+
+/* ---- v305 · El panorama, también impreso ----
+   El conversor a PDF y el .docx aceptan imágenes, no SVG, así que para
+   imprimir el gráfico se vuelve a dibujar en un lienzo y se guarda como PNG.
+   Se dibuja al doble de tamaño para que no se vea pixelado en el papel. */
+function graficoAvancePNG(anchoPt, altoPt) {
+  const { orden, promedio } = panoramaCurso();
+  if (orden.length < 2) return null;
+  const E = 2, W = Math.round(anchoPt * E), H = Math.round(altoPt * E);
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  if (!g) return null;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  const x0 = 34 * E, x1 = W - 10 * E, y0 = 14 * E, y1 = H - 20 * E;
+  const yDe = (v) => y1 - ((v - 2) / 5) * (y1 - y0);
+  const xDe = (k) => (orden.length <= 1 ? (x0 + x1) / 2 : x0 + (k / (orden.length - 1)) * (x1 - x0));
+  g.textBaseline = "middle";
+  g.font = `${8 * E}px Arial, Helvetica, sans-serif`;
+  [7, 6, 5, 4, 3, 2].forEach((v) => {
+    g.strokeStyle = v === 4 ? "#c7a24a" : "#e0e7ee";
+    g.lineWidth = (v === 4 ? 1.4 : 1) * E;
+    g.setLineDash(v === 4 ? [4 * E, 4 * E] : []);
+    g.beginPath(); g.moveTo(x0 - 6 * E, yDe(v)); g.lineTo(x1, yDe(v)); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = "#5e6b7a"; g.textAlign = "right";
+    g.fillText(num1(v), x0 - 10 * E, yDe(v));
+  });
+  g.strokeStyle = "#1668b3"; g.lineWidth = 2.4 * E;
+  g.lineJoin = "round"; g.lineCap = "round";
+  g.beginPath();
+  let primero = true;
+  promedio.forEach((v, k) => {
+    if (v === null) return;
+    const x = xDe(k), y = yDe(v);
+    if (primero) { g.moveTo(x, y); primero = false; } else g.lineTo(x, y);
+  });
+  g.stroke();
+  promedio.forEach((v, k) => {
+    if (v === null) return;
+    const x = xDe(k), y = yDe(v);
+    g.fillStyle = "#fff"; g.strokeStyle = "#1668b3"; g.lineWidth = 2.2 * E;
+    g.beginPath(); g.arc(x, y, 3.6 * E, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.font = `bold ${8 * E}px Arial, Helvetica, sans-serif`;
+    g.fillStyle = "#0f4c81"; g.textAlign = "center";
+    g.fillText(num1(v), x, v > 6.4 ? y + 13 * E : y - 12 * E);
+    g.font = `${8 * E}px Arial, Helvetica, sans-serif`;
+    g.fillStyle = "#5e6b7a";
+    g.fillText(String(k + 1), x, y1 + 11 * E);
+  });
+  try { return c.toDataURL("image/png"); } catch (_) { return null; }
+}
+
+/* Las tres tablas del panorama, para el PDF. El gráfico va como imagen; lo
+   demás en tablas, que es lo que el conversor sabe paginar. */
+function panoramaImpresoHTML(anchoPt) {
+  const d = panoramaCurso();
+  if (d.orden.length < 2) return "";
+  const png = graficoAvancePNG(anchoPt, 150);
+  const conDelta = d.alumnos.filter((a) => a.delta !== null).sort((a, b) => a.delta - b.delta);
+  const cambio = (x) => (x > 0 ? "+" : "") + num1(x);
+  return `
+    <p class="rot-informe">Avance del curso</p>
+    ${png ? `<img class="grafico-impreso" src="${png}" data-ancho-pt="${anchoPt}" alt="Promedio del curso por lista">` : ""}
+    ${conDelta.length ? `<table class="tabla-avance">
+      <thead><tr><th class="c-n">N°</th><th class="izq">Estudiante</th>
+        <th class="c-nota">Primera</th><th class="c-nota">Última</th><th class="c-nota">Cambio</th></tr></thead>
+      <tbody>${conDelta.map((a) => `<tr><td class="c-n mono">${a.i + 1}</td>
+        <td class="izq">${esc(a.nom)}</td>
+        <td class="c-nota mono">${num1(a.val[0])}</td>
+        <td class="c-nota mono">${num1(a.val[a.val.length - 1])}</td>
+        <td class="c-nota mono">${cambio(a.delta)}</td></tr>`).join("")}</tbody></table>` : ""}
+    ${d.inds.length ? `<p class="rot-informe">Lo que más le cuesta al curso</p>
+    <table class="tabla-indic">
+      <thead><tr><th class="izq">Indicador</th><th class="izq">Lista</th><th class="c-nota">Logro</th></tr></thead>
+      <tbody>${d.inds.slice(0, 10).map((x) => `<tr>
+        <td class="izq">${esc(x.texto)}</td>
+        <td class="izq">${esc(x.lista)}${x.oa ? " · " + esc(x.oa) : ""}</td>
+        <td class="c-nota mono">${x.logro}%</td></tr>`).join("")}</tbody></table>` : ""}
+    ${d.riesgo.length ? `<p class="rot-informe">Estudiantes en riesgo</p>
+    <table class="tabla-riesgo">
+      <thead><tr><th class="c-n">N°</th><th class="izq">Estudiante</th>
+        <th class="izq">Listas bajo ${num1(UMBRAL_RIESGO)}</th><th class="c-nota">Prom.</th></tr></thead>
+      <tbody>${d.riesgo.map((a) => `<tr><td class="c-n mono">${a.i + 1}</td>
+        <td class="izq">${esc(a.nom)}</td>
+        <td class="izq mono">${a.bajas} de ${a.val.length}</td>
+        <td class="c-nota mono">${num1(a.prom)}</td></tr>`).join("")}</tbody></table>` : ""}`;
+}
+
 function imprimirConsolidado() {
   const curso = CURSOS.find((c) => c.id === S.cursoId) || CURSOS[0];
   const { evs, filas, promCurso } = datosConsolidado();
@@ -11738,7 +11833,8 @@ function imprimirConsolidado() {
       <td class="c-n mono">${k + 1}</td>
       <td class="izq"><b>${esc(ev.nombre)}</b></td>
       <td class="izq mono">${fechaLarga(ev.fecha)}</td>
-      ${evs.some((e) => pesoDe(e) !== 1) ? `<td class="izq">${pesoDe(ev) !== 1 ? `peso ${pesoDe(ev)}` : "—"}</td>` : ""}</tr>`).join("")}</tbody></table>`;
+      ${evs.some((e) => pesoDe(e) !== 1) ? `<td class="izq">${pesoDe(ev) !== 1 ? `peso ${pesoDe(ev)}` : "—"}</td>` : ""}</tr>`).join("")}</tbody></table>
+    ${panoramaImpresoHTML(520)}`;
   imprimirVentanaSegura();
 }
 
@@ -12379,15 +12475,17 @@ function bytesDeDataURL(url) {
 
 const EMU = 36000;          // un milímetro en EMU, la unidad de las imágenes
 
-function wImagen(anchoMm, altoMm) {
+function wImagen(anchoMm, altoMm, rel, nombre, id) {
+  /* rel/nombre/id son opcionales: sin ellos sigue siendo el escudo (rId5). */
+  rel = rel || "rId5"; nombre = nombre || "escudo"; id = id || 1;
   const cx = Math.round(anchoMm * EMU), cy = Math.round(altoMm * EMU);
   return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">` +
-    `<wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="escudo"/>` +
+    `<wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="${nombre}"/>` +
     `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
     `<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
     `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
-    `<pic:nvPicPr><pic:cNvPr id="1" name="escudo"/><pic:cNvPicPr/></pic:nvPicPr>` +
-    `<pic:blipFill><a:blip r:embed="rId5"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+    `<pic:nvPicPr><pic:cNvPr id="${id}" name="${nombre}"/><pic:cNvPicPr/></pic:nvPicPr>` +
+    `<pic:blipFill><a:blip r:embed="${rel}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
     `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>` +
     `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
     `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
@@ -12456,7 +12554,9 @@ function wRejilla(items, columnas, anchoTotal) {
 
 /* Arma el .docx: encabezado del colegio en todas las hojas (escudo, cinco líneas y línea divisoria),
    número de hoja abajo a la derecha y el contenido recibido. */
-function paqueteWord(partes, m, derecha) {
+function paqueteWord(partes, m, derecha, pngCuerpo) {
+  /* pngCuerpo: bytes de un PNG que el cuerpo referencia como rId9 (el
+     gráfico del panorama). rId5 es el escudo de la cabecera. */
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
   const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", CT = "application/vnd.openxmlformats-officedocument.wordprocessingml";
   const escudo = bytesDeDataURL(logoColegio());
@@ -12475,13 +12575,14 @@ function paqueteWord(partes, m, derecha) {
   const piezas = [
     { nombre: "[Content_Types].xml", texto: `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="${CT}.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${CT}.styles+xml"/><Override PartName="/word/header1.xml" ContentType="${CT}.header+xml"/><Override PartName="/word/footer1.xml" ContentType="${CT}.footer+xml"/></Types>` },
     { nombre: "_rels/.rels", texto: `${XML}${RELS}<Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>` },
-    { nombre: "word/_rels/document.xml.rels", texto: `${XML}${RELS}<Relationship Id="rId6" Type="${REL}/header" Target="header1.xml"/><Relationship Id="rId7" Type="${REL}/footer" Target="footer1.xml"/><Relationship Id="rId8" Type="${REL}/styles" Target="styles.xml"/></Relationships>` },
+    { nombre: "word/_rels/document.xml.rels", texto: `${XML}${RELS}<Relationship Id="rId6" Type="${REL}/header" Target="header1.xml"/><Relationship Id="rId7" Type="${REL}/footer" Target="footer1.xml"/><Relationship Id="rId8" Type="${REL}/styles" Target="styles.xml"/>${pngCuerpo ? `<Relationship Id="rId9" Type="${REL}/image" Target="media/grafico.png"/>` : ""}</Relationships>` },
     { nombre: "word/_rels/header1.xml.rels", texto: `${XML}${RELS}${relEscudo}</Relationships>` },
     { nombre: "word/styles.xml", texto: `${XML}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="18"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>` },
     { nombre: "word/header1.xml", texto: cabeza }, { nombre: "word/footer1.xml", texto: pie },
     { nombre: "word/document.xml", texto: `${XML}<w:document ${NS}><w:body>${partes.join("")}${sect}</w:body></w:document>` },
   ];
   if (escudo) piezas.push({ nombre: "word/media/escudo.png", bin: escudo });
+  if (pngCuerpo) piezas.push({ nombre: "word/media/grafico.png", bin: pngCuerpo });
   return armarZip(piezas);
 }
 
@@ -12527,11 +12628,39 @@ function exportarWordConsolidado() {
       puntaje: `${fechaLarga(ev.fecha)} · peso ${pesoDe(ev)}` })), 2, anchoTotal),
     wParrafo("", { espacio: 60 }),
     wTabla(cab, cuerpo, anchos),
-    wParrafo(`${nombreDocente() || ""}${nombreDocente() ? " · " : ""}Generado el ${fechaLarga(hoy())}`, { tam: 14, espacio: 0 }),
   ];
 
+  /* ---- v305 · El panorama también en el Word ---- */
+  const pan = panoramaCurso();
+  const anchoGrafMm = Math.min(170, m.anchoMm - 24);
+  const png = pan.orden.length > 1 ? bytesDeDataURL(graficoAvancePNG(Math.round(anchoGrafMm * 2.8346), 150)) : null;
+  if (pan.orden.length > 1) {
+    const conDelta = pan.alumnos.filter((a) => a.delta !== null).sort((a, b) => a.delta - b.delta);
+    const cambio = (x) => (x > 0 ? "+" : "") + num1(x);
+    partes.push(wParrafo("", { espacio: 120 }),
+      wParrafo("Avance del curso", { negrita: true, tam: 24, espacio: 80 }));
+    if (png) partes.push(`<w:p><w:pPr><w:spacing w:after="120"/></w:pPr>${wImagen(anchoGrafMm, anchoGrafMm * 150 / (anchoGrafMm * 2.8346), "rId9", "grafico", 2)}</w:p>`);
+    if (conDelta.length) partes.push(wTabla(
+      ["N°", "Estudiante", "Primera", "Última", "Cambio"],
+      conDelta.map((a) => [String(a.i + 1), a.nom, num1(a.val[0]), num1(a.val[a.val.length - 1]), cambio(a.delta)]),
+      [0.07, 0.48, 0.15, 0.15, 0.15].map((x) => x * anchoTotal)));
+    if (pan.inds.length) partes.push(
+      wParrafo("", { espacio: 120 }),
+      wParrafo("Lo que más le cuesta al curso", { negrita: true, tam: 24, espacio: 80 }),
+      wTabla(["Indicador", "Lista", "Logro"],
+        pan.inds.slice(0, 10).map((x) => [x.texto, x.lista + (x.oa ? " · " + x.oa : ""), x.logro + "%"]),
+        [0.52, 0.34, 0.14].map((x) => x * anchoTotal)));
+    if (pan.riesgo.length) partes.push(
+      wParrafo("", { espacio: 120 }),
+      wParrafo("Estudiantes en riesgo", { negrita: true, tam: 24, espacio: 80 }),
+      wTabla(["N°", "Estudiante", `Listas bajo ${num1(UMBRAL_RIESGO)}`, "Prom."],
+        pan.riesgo.map((a) => [String(a.i + 1), a.nom, `${a.bajas} de ${a.val.length}`, num1(a.prom)]),
+        [0.07, 0.48, 0.3, 0.15].map((x) => x * anchoTotal)));
+  }
+  partes.push(wParrafo(`${nombreDocente() || ""}${nombreDocente() ? " · " : ""}Generado el ${fechaLarga(hoy())}`, { tam: 14, espacio: 0 }));
+
   const limpio = (t) => String(t).replace(/[\\/*?:[\]]/g, "").trim();
-  descargar(`Consolidado-${limpio(curso.label)}.docx`, paqueteWord(partes, m, curso.nombre),
+  descargar(`Consolidado-${limpio(curso.label)}.docx`, paqueteWord(partes, m, curso.nombre, png),
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
 }
 
