@@ -2516,6 +2516,78 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 .btn[data-accion="word"],
 .btn[data-accion="word-indicadores"]{ --tinta-fmt:#1f4b86; --fondo-fmt:#eff4fb; --borde-fmt:#d2dff1; --ico-fmt:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%202.8H7.2A2.2%202.2%200%200%200%205%205v14a2.2%202.2%200%200%200%202.2%202.2h9.6A2.2%202.2%200%200%200%2019%2019V7.8z%22%2F%3E%3Cpath%20d%3D%22M14%202.8V8h5%22%2F%3E%3Cpath%20d%3D%22M7.6%2012.6l1.2%204.2%201.4-3%201.4%203%201.2-4.2%22%2F%3E%3C%2Fsvg%3E") }
 .btn[data-accion="excel"]{ --tinta-fmt:#156c43; --fondo-fmt:#eef7f1; --borde-fmt:#cde6d7; --ico-fmt:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%202.8H7.2A2.2%202.2%200%200%200%205%205v14a2.2%202.2%200%200%200%202.2%202.2h9.6A2.2%202.2%200%200%200%2019%2019V7.8z%22%2F%3E%3Cpath%20d%3D%22M14%202.8V8h5%22%2F%3E%3Cpath%20d%3D%22M8.2%2012.6l4.1%204.2M12.3%2012.6l-4.1%204.2M15.2%2012.6v4.2h2.4%22%2F%3E%3C%2Fsvg%3E") }
+
+/* ========== v304 · Panorama del curso ==========
+   Tres tarjetas al final del consolidado: el avance del curso y de cada
+   estudiante, los indicadores que más cuestan y quién va en riesgo. Las filas
+   se arman con rejilla para que las columnas queden alineadas entre sí y no
+   bailen según lo largo del nombre. */
+.panorama-v304{ margin-top:12px }
+/* En el computador el consolidado va en dos columnas. Estas tarjetas son
+   altas, así que ocupan el ancho completo: repartidas dejarían la otra
+   columna vacía, que es justo lo que se corrigió en Resumen y Nómina. */
+.seccion-v147 > .panorama-v304{ column-span:all; break-inside:auto }
+.panorama-v304 h2{ margin:0 }
+.sub-titulo-v304{ margin:18px 0 2px; font-size:var(--t-md); font-weight:800 }
+
+.lienzo-v304{ margin:4px 0 10px }
+.grafico-v304{ width:100%; height:auto; display:block; overflow:visible }
+.grafico-v304 .rej{ stroke:#e4eaf0; stroke-width:1 }
+.grafico-v304 .rej-4{ stroke:#c7a24a; stroke-dasharray:4 4 }
+.grafico-v304 .eje-y{ fill:var(--soft); font-size:11px; text-anchor:end; font-weight:700 }
+.grafico-v304 .eje-x{ fill:var(--soft); font-size:11px; text-anchor:middle; font-weight:800 }
+.grafico-v304 .linea{ fill:none; stroke:var(--azul); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round }
+.grafico-v304 .pt{ fill:#fff; stroke:var(--azul); stroke-width:2.4 }
+.grafico-v304 .pt-val{ fill:var(--azul-oscuro); font-size:11.5px; text-anchor:middle; font-weight:850 }
+
+.leyenda-v304{ list-style:none; margin:0 0 4px; padding:0; display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:4px 12px }
+.leyenda-v304 li{ display:grid; grid-template-columns:22px minmax(0,1fr) auto;
+  align-items:center; gap:7px; font-size:var(--t-xs) }
+.leyenda-v304 b{ display:grid; place-items:center; width:22px; height:22px; border-radius:999px;
+  background:var(--azul-claro); color:var(--azul-oscuro); font-size:var(--t-micro) }
+.leyenda-v304 span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.leyenda-v304 em{ color:var(--soft); font-style:normal; font-variant-numeric:tabular-nums }
+
+.avance-v304, .indic-v304, .riesgo-v304{ list-style:none; margin:0; padding:0 }
+.avance-v304 li{ display:grid; grid-template-columns:26px minmax(0,1fr) 78px 40px 52px;
+  align-items:center; gap:8px; padding:5px 0; border-top:1px solid var(--line) }
+.avance-v304 li:first-child{ border-top:0 }
+.avance-v304 .student-name-v152{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left }
+.avance-v304 .nota-fin{ text-align:right; font-weight:800; font-variant-numeric:tabular-nums; color:var(--azul-oscuro) }
+.avance-v304 .delta{ text-align:center; font-weight:850; font-size:var(--t-xs);
+  border-radius:999px; padding:3px 0; font-variant-numeric:tabular-nums }
+.avance-v304 .delta.sube{ background:#e8f6ef; color:#13724e }
+.avance-v304 .delta.baja{ background:#fdeeee; color:#a8302c }
+.avance-v304 .delta.igual{ background:var(--surface-2); color:var(--soft) }
+
+.chispa{ width:78px; height:24px; display:block }
+.chispa .chispa-linea{ fill:none; stroke:var(--azul); stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.chispa .chispa-4{ stroke:#d9c188; stroke-width:1; stroke-dasharray:3 3 }
+.chispa .chispa-fin{ fill:var(--azul-oscuro) }
+.chispa-vacia{ font-size:var(--t-micro); color:var(--soft) }
+
+.indic-v304 li{ display:grid; grid-template-columns:minmax(0,1fr) 108px 44px;
+  align-items:center; gap:10px; padding:7px 0; border-top:1px solid var(--line) }
+.indic-v304 li:first-child{ border-top:0 }
+.indic-txt span{ display:block; font-weight:700; font-size:var(--t-sm); line-height:1.25 }
+.indic-txt em{ display:block; margin-top:2px; font-style:normal; color:var(--soft); font-size:var(--t-micro) }
+.indic-barra{ height:9px; border-radius:999px; background:var(--surface-2); overflow:hidden }
+.indic-barra i{ display:block; height:100%; border-radius:999px }
+.indic-barra i.mal{ background:#c0463f } .indic-barra i.medio{ background:#c9882a } .indic-barra i.bien{ background:#1a7a56 }
+.indic-pc{ text-align:right; font-weight:850; font-variant-numeric:tabular-nums; font-size:var(--t-sm) }
+
+.riesgo-v304 li{ display:grid; grid-template-columns:26px minmax(0,1fr) auto 56px;
+  align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--line) }
+.riesgo-v304 li:first-child{ border-top:0 }
+.riesgo-v304 .riesgo-det{ color:var(--soft); font-size:var(--t-xs); white-space:nowrap }
+.riesgo-v304 .nota{ text-align:center }
+
+@media (max-width:430px){
+  .avance-v304 li{ grid-template-columns:24px minmax(0,1fr) 62px 36px 48px; gap:6px }
+  .chispa{ width:62px }
+  .indic-v304 li{ grid-template-columns:minmax(0,1fr) 72px 40px; gap:8px }
+}
 </style>
 <style id="pc">
 /* Computador: aprovecha el ancho de la pantalla. El teléfono no cambia. */
@@ -5842,7 +5914,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v303";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v304";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -8652,6 +8724,193 @@ function fichaHTML(i) {
     </div>`).join("");
 }
 
+
+/* =========================================================
+   v304 · Panorama del curso: avance, indicadores flojos y riesgo
+   =========================================================
+   El consolidado ya tenía los números de todas las listas, pero en tabla: no
+   se veía si un estudiante subió o bajó entre una evaluación y otra, ni qué
+   indicador le cuesta al curso entero, ni quién lleva varias listas bajo 4,0.
+   Todo sale de los mismos datos que ya usa la tabla; no se guarda nada nuevo. */
+const UMBRAL_RIESGO = 4;      /* nota de aprobación */
+const MIN_MARCAS_IND = 3;     /* con menos marcas, el porcentaje no dice nada */
+
+function panoramaCurso() {
+  const evaluable = (ev, i) => !(esSeguimientoFoco(ev) && !indicesEvaluables(ev).includes(i));
+  /* En orden de fecha: el avance solo tiene sentido cronológico. A igual
+     fecha manda el orden en que están guardadas. */
+  const orden = S.datos.evaluaciones
+    .map((ev, k) => ({ ev, k }))
+    .filter(({ ev }) => ev.criterios && ev.criterios.length)
+    .sort((a, b) => String(a.ev.fecha || "").localeCompare(String(b.ev.fecha || "")) || a.k - b.k);
+
+  const alumnos = S.datos.roster.map((nom, i) => {
+    const notas = orden.map(({ ev }) =>
+      (ev.estado[i] || !evaluable(ev, i)) ? null : resultado(ev, i).nota);
+    const val = notas.filter((n) => n !== null);
+    return {
+      i, nom: nom || "—", notas, val,
+      prom: val.length ? redondeoNota(val.reduce((a, b) => a + b, 0) / val.length) : null,
+      delta: val.length > 1 ? redondeoNota(val[val.length - 1] - val[0]) : null,
+      bajas: val.filter((n) => n < UMBRAL_RIESGO).length
+    };
+  });
+
+  const promedio = orden.map((_, k) => {
+    const v = alumnos.map((a) => a.notas[k]).filter((n) => n !== null);
+    return v.length ? redondeoNota(v.reduce((a, b) => a + b, 0) / v.length) : null;
+  });
+
+  const inds = [];
+  orden.forEach(({ ev }) => ev.criterios.forEach((c, j) => c.indicadores.forEach((ind, q) => {
+    const texto = (ind.texto || "").trim();
+    if (!texto) return;
+    let logrados = 0, evaluados = 0;
+    S.datos.roster.forEach((_, i) => {
+      if (ev.estado[i] || !evaluable(ev, i)) return;
+      if (esEscala(ev)) {
+        const v = nivelDe(ev, i, j, q);
+        if (!v) return;
+        evaluados++; if (v === nNiveles(ev)) logrados++;
+      } else {
+        const v = marcaDe(ev, i, j, q);
+        if (!v) return;
+        evaluados++; if (v === 1) logrados++;
+      }
+    });
+    if (evaluados < MIN_MARCAS_IND) return;
+    inds.push({ texto, oa: c.oa || "", lista: ev.nombre || "Lista",
+                logro: Math.round((logrados / evaluados) * 100), evaluados });
+  })));
+  inds.sort((a, b) => a.logro - b.logro);
+
+  const riesgo = alumnos
+    .filter((a) => a.val.length >= 2 && a.bajas >= 2)
+    .sort((a, b) => (a.prom === null ? 9 : a.prom) - (b.prom === null ? 9 : b.prom));
+
+  return { orden, alumnos, promedio, inds, riesgo };
+}
+
+/* Puntos de una línea dentro del área de dibujo. x0/x1 dejan sitio a las
+   etiquetas del eje: antes la línea se metía encima de ellas. */
+function puntosLinea(vals, x0, x1, alto, minY, maxY, m) {
+  const n = vals.length;
+  m = m === undefined ? 4 : m;
+  const pts = [];
+  vals.forEach((v, k) => {
+    if (v === null || v === undefined) return;
+    const x = n <= 1 ? (x0 + x1) / 2 : x0 + (k / (n - 1)) * (x1 - x0);
+    const y = alto - m - ((v - minY) / (maxY - minY)) * (alto - m * 2);
+    pts.push({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, k, v });
+  });
+  return pts;
+}
+const trazo = (pts) => pts.map((p, i) => (i ? "L" : "M") + p.x + " " + p.y).join(" ");
+
+function chispaSVG(vals) {
+  const pts = puntosLinea(vals, 3, 75, 24, 2, 7, 3);
+  if (!pts.length) return `<span class="chispa-vacia">sin notas</span>`;
+  const ult = pts[pts.length - 1];
+  return `<svg class="chispa" viewBox="0 0 78 24" role="img" aria-hidden="true">
+    <line x1="0" y1="${24 - 3 - ((4 - 2) / 5) * 18}" x2="78" y2="${24 - 3 - ((4 - 2) / 5) * 18}" class="chispa-4"/>
+    ${pts.length > 1 ? `<path d="${trazo(pts)}" class="chispa-linea"/>` : ""}
+    <circle cx="${ult.x}" cy="${ult.y}" r="2.6" class="chispa-fin"/>
+  </svg>`;
+}
+
+function panoramaHTML() {
+  const { orden, alumnos, promedio, inds, riesgo } = panoramaCurso();
+  if (orden.length < 2) {
+    return `<div class="tarjeta panorama-v304">
+      <h2>Avance del curso</h2>
+      <p class="sub" style="margin:4px 0 0">Con una sola lista todavía no hay avance que mostrar.
+        Cuando tengas dos o más evaluaciones en este curso, aquí verás quién sube y quién baja.</p>
+    </div>`;
+  }
+
+  /* El área de dibujo deja 40 px a la izquierda para las notas del eje y
+     14 px arriba para que el valor del primer punto no se monte sobre el 7,0. */
+  const W = 640, H = 196, X0 = 44, X1 = W - 14, ARR = 14;
+  const pts = puntosLinea(promedio, X0, X1, H, 2, 7, ARR);
+  const yDe = (v) => H - ARR - ((v - 2) / 5) * (H - ARR * 2);
+  const ejes = [7, 6, 5, 4, 3, 2].map((v) =>
+    `<line x1="${X0 - 8}" y1="${yDe(v)}" x2="${W}" y2="${yDe(v)}" class="rej ${v === 4 ? "rej-4" : ""}"/>
+     <text x="${X0 - 14}" y="${yDe(v) + 4}" class="eje-y">${num1(v)}</text>`).join("");
+  /* El valor va encima del punto salvo arriba del todo, donde no cabe. */
+  const marcas = pts.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="4" class="pt"/>
+     <text x="${p.x}" y="${p.y < yDe(6.4) ? p.y + 17 : p.y - 11}" class="pt-val">${num1(p.v)}</text>`).join("");
+  const equis = orden.map((o, k) => {
+    const x = orden.length <= 1 ? (X0 + X1) / 2 : X0 + (k / (orden.length - 1)) * (X1 - X0);
+    return `<text x="${x}" y="${H + 16}" class="eje-x">${k + 1}</text>`;
+  }).join("");
+
+  const porDelta = alumnos.filter((a) => a.delta !== null).sort((a, b) => a.delta - b.delta);
+  const bajan = porDelta.filter((a) => a.delta < 0).length;
+  const suben = porDelta.filter((a) => a.delta > 0).length;
+
+  const peores = inds.slice(0, 8);
+  const maxTexto = (t) => esc(t.length > 92 ? t.slice(0, 90) + "…" : t);
+
+  return `
+  <div class="tarjeta panorama-v304">
+    <h2>Avance del curso</h2>
+    <p class="sub" style="margin:2px 0 10px">Promedio del curso en cada lista, en orden de fecha.
+      ${suben} ${suben === 1 ? "estudiante sube" : "estudiantes suben"} y ${bajan} ${bajan === 1 ? "baja" : "bajan"} entre su primera y su última evaluación.</p>
+    <div class="lienzo-v304">
+      <svg viewBox="0 0 ${W} ${H + 24}" class="grafico-v304" role="img"
+           aria-label="Promedio del curso por lista">
+        ${ejes}
+        ${pts.length > 1 ? `<path d="${trazo(pts)}" class="linea"/>` : ""}
+        ${marcas}
+        ${equis}
+      </svg>
+    </div>
+    <ol class="leyenda-v304">
+      ${orden.map((o, k) => `<li><b>${k + 1}</b> <span>${esc(o.ev.nombre || "Lista")}</span>
+         <em>${o.ev.fecha ? o.ev.fecha.slice(8, 10) + "/" + o.ev.fecha.slice(5, 7) : "—"}</em></li>`).join("")}
+    </ol>
+
+    <h3 class="sub-titulo-v304">Estudiante por estudiante</h3>
+    <p class="sub" style="margin:0 0 8px">Ordenados por cuánto cambiaron: primero los que más bajaron.</p>
+    <ul class="avance-v304">
+      ${porDelta.map((a) => `<li>
+        <span class="n-orden">${String(a.i + 1).padStart(2, "0")}</span>
+        <button class="obs-boton student-name-v152" data-accion="ficha" data-i="${a.i}">${esc(a.nom)}</button>
+        ${chispaSVG(a.notas)}
+        <span class="nota-fin">${num1(a.val[a.val.length - 1])}</span>
+        <span class="delta ${a.delta > 0 ? "sube" : a.delta < 0 ? "baja" : "igual"}">${a.delta > 0 ? "+" : ""}${num1(a.delta)}</span>
+      </li>`).join("")}
+    </ul>
+  </div>
+
+  <div class="tarjeta panorama-v304">
+    <h2>Lo que más le cuesta al curso</h2>
+    <p class="sub" style="margin:2px 0 10px">Indicadores con menor logro, sumando todas las listas del curso.
+      Se omiten los que tienen menos de ${MIN_MARCAS_IND} marcas.</p>
+    ${peores.length ? `<ul class="indic-v304">
+      ${peores.map((d) => `<li>
+        <div class="indic-txt"><span>${maxTexto(d.texto)}</span>
+          <em>${esc(d.lista)}${d.oa ? " · " + esc(d.oa) : ""} · ${d.evaluados} evaluados</em></div>
+        <div class="indic-barra"><i style="width:${Math.max(2, d.logro)}%" class="${d.logro < 50 ? "mal" : d.logro < 75 ? "medio" : "bien"}"></i></div>
+        <span class="indic-pc">${d.logro}%</span>
+      </li>`).join("")}
+    </ul>` : `<p class="sub">Todavía no hay indicadores con suficientes marcas para comparar.</p>`}
+  </div>
+
+  <div class="tarjeta panorama-v304">
+    <h2>Estudiantes en riesgo</h2>
+    <p class="sub" style="margin:2px 0 10px">Con dos o más listas bajo ${num1(UMBRAL_RIESGO)}.</p>
+    ${riesgo.length ? `<ul class="riesgo-v304">
+      ${riesgo.map((a) => `<li>
+        <span class="n-orden">${String(a.i + 1).padStart(2, "0")}</span>
+        <button class="obs-boton student-name-v152" data-accion="ficha" data-i="${a.i}">${esc(a.nom)}</button>
+        <span class="riesgo-det">${a.bajas} de ${a.val.length} listas</span>
+        <span class="nota ${a.prom < 4 ? "roja" : "azul"}">${num1(a.prom)}</span>
+      </li>`).join("")}
+    </ul>` : `<p class="sub">Ninguno por ahora: nadie lleva dos listas bajo ${num1(UMBRAL_RIESGO)}.</p>`}
+  </div>`;
+}
+
 function vistaConsolidado() {
   const curso = CURSOS.find((c) => c.id === S.cursoId) || CURSOS[0];
   if (!S.datos.roster.length) return `<div class="seccion-v147 seccion-consolidado-v147"><div class="tarjeta panel-portada-v147"><div class="vacio">
@@ -8698,6 +8957,7 @@ function vistaConsolidado() {
     <button class="btn btn-mini" data-icon="📝" data-accion="word">Descargar Word</button>
       <button class="btn btn-mini" data-icon="📊" data-accion="excel">Descargar Excel</button>
   </div>
+  ${panoramaHTML()}
   ${seccionLibroHTML()}
   </div>`;
 }
