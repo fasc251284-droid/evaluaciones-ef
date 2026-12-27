@@ -2447,6 +2447,63 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
   .barra-deshacer,.tira-voz-v252{left:calc(var(--lado) + 24px); right:24px; bottom:24px; max-width:720px; margin:0 auto}
   .envoltura-tabla.planilla tbody td.izq, .envoltura-tabla.planilla thead th.izq{padding-left:12px!important}
   body.modo-cancha-activo .barra-deshacer, body.modo-cancha-activo .tira-voz-v252{left:24px}}
+
+/* ================= v293 · Reparto en pantalla de computador =================
+   La v292 trajo el menú lateral y el ancho completo, pero todo seguía en una
+   sola columna estirada: el "Foco pedagógico" flotaba solo con 1.200 px
+   vacíos a su izquierda y la página se hacía larguísima. Desde 1.100 px el
+   contenido se reparte en dos columnas: a la izquierda lo que se trabaja
+   (métricas, acciones, tablas largas), a la derecha lo que se consulta
+   (foco, listas, ajustes). El teléfono no se toca. */
+@media (min-width:1100px){
+  .envoltura{max-width:1560px; margin-inline:auto}
+
+  /* ---- Evaluar ---- */
+  .dashboard-v130{
+    grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);
+    align-items:start; column-gap:14px;
+  }
+  .dashboard-v130 > .eval-hero{grid-column:1/-1; grid-row:1}
+  .dashboard-v130 > .metrics-v130{grid-column:1; grid-row:2}
+  .dashboard-v130 > .acciones-v146{grid-column:1; grid-row:3}
+  .dashboard-v130 > .panorama-v130{grid-column:1; grid-row:4}
+  .dashboard-v130 > .foco-v130{grid-column:2; grid-row:2}
+  .dashboard-v130 > .mis-listas-v146{grid-column:2; grid-row:3/span 2}
+  .dashboard-v130 > .estado-guardado-v146{grid-column:1/-1; grid-row:5}
+
+  /* Las cuatro cifras, del mismo ancho: la de Promedio se comía la mitad. */
+  .metrics-v130{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* El foco se leía alineado a la derecha, lejos de todo. */
+  .foco-v130, .foco-v130 *{text-align:left}
+  /* Dos botones por fila: en la columna izquierda, cuatro en fila dejaban
+     etiquetas partidas en tres líneas. "Más opciones" ocupa la fila entera,
+     así ninguna fila queda coja. */
+  .dashboard-v146 .acciones-v146{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dashboard-v146 .acciones-v146 > :last-child{grid-column:1/-1}
+
+  /* Párrafos de ayuda e instrucciones: a todo lo ancho salían líneas de más
+     de 150 caracteres, incómodas de leer. */
+  .ayuda, .estado-guardado-v146{max-width:92ch}
+
+  /* ---- Resumen, Consolidado y Nómina ----
+     Dos columnas que se equilibran solas. No se asigna cada tarjeta a una
+     columna por su posición: son condicionales, y con otra evaluación el
+     orden cambia y el reparto se descuadraría. Así, además, no quedan huecos
+     verticales cuando una tarjeta es mucho más alta que la de al lado. */
+  .seccion-v147{
+    display:block; columns:2; column-gap:14px;
+  }
+  .seccion-v147 > *{break-inside:avoid; margin-bottom:14px}
+  /* Lo ancho manda sobre las dos columnas: la portada, las tablas y la fila
+     de botones. */
+  .seccion-resumen-v147 > .panel-portada-v147:first-child,
+  .seccion-consolidado-v147 > .panel-portada-v147:first-child,
+  .seccion-v147 > .envoltura-tabla,
+  .seccion-v147 > .fila{column-span:all}
+  /* En Nómina no: la tabla de nombres a todo lo ancho deja media pantalla
+     vacía a la derecha. Va en una columna y las demás tarjetas al lado. */
+}
+}
 </style>
 </head>
 <body>
@@ -5693,7 +5750,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v292";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v293";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
