@@ -2344,7 +2344,18 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
      Reservarlo aquí las deja todas iguales, y la fila igual puede crecer si
      algún nombre lo necesita. */
   .planilla-marcar tbody tr>td.col-fija{height:53px; overflow:hidden}
-  .planilla-marcar tbody .student-name-v152{overflow-wrap:break-word}
+  /* v297 · El nombre del estudiante, en UNA sola línea.
+     Con overflow-wrap:break-word el nombre se partía y el apellido caía a
+     una segunda línea, dejando la fila del doble de alto. Ahora no se parte;
+     si no cabe a lo ancho, encajarNombres() le baja el tamaño hasta que
+     entre. No se corta ni se parte. */
+  .planilla-marcar tbody td.izq{white-space:nowrap}
+  .planilla-marcar tbody .student-name-v152{
+    display:inline-block; vertical-align:middle;
+    max-width:calc(100% - 28px);
+    overflow:hidden; white-space:nowrap;
+    overflow-wrap:normal; word-break:normal; hyphens:none;
+  }
 }
 
 
@@ -2507,302 +2518,7 @@ body,button,input,select,textarea{font-family:Nun,sans-serif!important}
 
 </style>
 
-<style media="screen and (min-width:1000px)">
-/* ============================================================
-   v296 · Todo el rediseño de la v294 y la v295 vive AQUÍ, en una hoja que
-   el navegador solo aplica desde 1.000 px. El cambio de aspecto se pidió
-   para el computador; en el teléfono se aplicó por error y cambió una app
-   que ya estaba bien. Por debajo de 1.000 px el teléfono queda exactamente
-   como estaba en la v293.
-   La condición va en el atributo media de la hoja, no envolviendo las
-   reglas: anidarlas dentro de otro @media rompió el bloque entero.
-   ============================================================ */
-/* ========== v294 · Iconos de verdad en vez de caracteres ==========
-   Los iconos eran caracteres sueltos (▶ ▥ ID ⚙ ◎ ↻ ＋ ⇧ ✎), cada uno con su
-   propio grosor, tamaño y alineación: es lo que más hacía ver la app
-   anticuada. Ahora son trazos SVG del mismo grosor, puestos con máscara
-   para que tomen el color del texto que los rodea. Se hace solo con estilo,
-   el marcado no cambia. */
-.ico-v294, .accion-ico-v146, .foco-ico{
-  --ico:none;
-  display:inline-grid !important; place-items:center !important;
-  width:22px !important; height:22px !important; flex:0 0 auto;
-  font-size:0 !important; line-height:0 !important; color:inherit;
-  background:none !important; border:0 !important; border-radius:0 !important;
-}
-.ico-v294::before, .accion-ico-v146::before, .foco-ico::before{
-  content:"" !important; display:block; width:100%; height:100%;
-  background:currentColor !important;
-  -webkit-mask:var(--ico) center/contain no-repeat;
-          mask:var(--ico) center/contain no-repeat;
-  font-size:0;
-}
-.foco-ico{width:26px !important; height:26px !important}
-.i-play{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%205.5v13l11-6.5z%22%20fill%3D%22black%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
-.i-grafico{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020V10M9.33%2020V4M14.67%2020v-7M20%2020v-11%22%2F%3E%3C%2Fsvg%3E")}
-.i-ficha{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224.5%22%20width%3D%2218%22%20height%3D%2215%22%20rx%3D%223%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2211%22%20r%3D%222.2%22%2F%3E%3Cpath%20d%3D%22M5.8%2016.4c.7-1.6%202-2.4%203.2-2.4s2.5.8%203.2%202.4M15%209.5h3.5M15%2013h3.5%22%2F%3E%3C%2Fsvg%3E")}
-.i-ajustes{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223.2%22%2F%3E%3Cpath%20d%3D%22M12%202.8v2.4M12%2018.8v2.4M21.2%2012h-2.4M5.2%2012H2.8M18.5%205.5l-1.7%201.7M7.2%2016.8l-1.7%201.7M18.5%2018.5l-1.7-1.7M7.2%207.2L5.5%205.5%22%2F%3E%3C%2Fsvg%3E")}
-.i-diana{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.2%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221%22%20fill%3D%22black%22%2F%3E%3C%2Fsvg%3E")}
-.i-ciclo{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2011.5a8%208%200%201%200-1.9%206.4%22%2F%3E%3Cpath%20d%3D%22M20.5%204.5v5h-5%22%2F%3E%3C%2Fsvg%3E")}
-.i-mas{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%205.5v13M5.5%2012h13%22%2F%3E%3C%2Fsvg%3E")}
-.i-subir{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2019V5.5M6.5%2011L12%205.5%2017.5%2011M5%2021h14%22%2F%3E%3C%2Fsvg%3E")}
-.i-lapiz{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M16.5%203.9a2.3%202.3%200%200%201%203.3%203.3L8.5%2018.5%204%2020l1.5-4.5z%22%2F%3E%3C%2Fsvg%3E")}
-.i-flecha{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9.5%205.5L16%2012l-6.5%206.5%22%2F%3E%3C%2Fsvg%3E")}
-.i-gente{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228.2%22%20r%3D%223.3%22%2F%3E%3Cpath%20d%3D%22M3.2%2019.5c.8-3.2%203.1-4.8%205.8-4.8s5%201.6%205.8%204.8%22%2F%3E%3Cpath%20d%3D%22M16.5%205.4a3.3%203.3%200%200%201%200%206.3M18%2014.9c2.1.5%203.6%202.1%204.2%204.6%22%2F%3E%3C%2Fsvg%3E")}
-.i-libro{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%205.2A2.2%202.2%200%200%201%206.2%203H19v15H6.2A2.2%202.2%200%200%200%204%2020.2z%22%2F%3E%3Cpath%20d%3D%22M4%2018.2A2.2%202.2%200%200%201%206.2%2016H19v5H6.2A2.2%202.2%200%200%201%204%2018.8z%22%2F%3E%3C%2Fsvg%3E")}
-[data-accion="ir-evaluacion"] .accion-ico-v146{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%205.5v13l11-6.5z%22%20fill%3D%22black%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
-[data-accion="pestana"][data-v="resumen"] .accion-ico-v146{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020V10M9.33%2020V4M14.67%2020v-7M20%2020v-11%22%2F%3E%3C%2Fsvg%3E")}
-[data-accion="informe-estudiante"] .accion-ico-v146{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224.5%22%20width%3D%2218%22%20height%3D%2215%22%20rx%3D%223%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2211%22%20r%3D%222.2%22%2F%3E%3Cpath%20d%3D%22M5.8%2016.4c.7-1.6%202-2.4%203.2-2.4s2.5.8%203.2%202.4M15%209.5h3.5M15%2013h3.5%22%2F%3E%3C%2Fsvg%3E")}
-[data-accion="ajustes"] .accion-ico-v146{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223.2%22%2F%3E%3Cpath%20d%3D%22M12%202.8v2.4M12%2018.8v2.4M21.2%2012h-2.4M5.2%2012H2.8M18.5%205.5l-1.7%201.7M7.2%2016.8l-1.7%201.7M18.5%2018.5l-1.7-1.7M7.2%207.2L5.5%205.5%22%2F%3E%3C%2Fsvg%3E")}
-.foco-v130 .foco-ico{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.2%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221%22%20fill%3D%22black%22%2F%3E%3C%2Fsvg%3E")}
-.seguimiento-v141 .foco-ico{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2011.5a8%208%200%201%200-1.9%206.4%22%2F%3E%3Cpath%20d%3D%22M20.5%204.5v5h-5%22%2F%3E%3C%2Fsvg%3E")}
-.mis-listas-v146 [data-accion="nueva-eval"], .mis-listas-v146 [data-accion="importar-lista"], .btn-obs{
-  display:inline-flex; align-items:center; gap:7px; font-size:var(--t-xs);
-}
-.mis-listas-v146 [data-accion="nueva-eval"]::first-letter, .mis-listas-v146 [data-accion="importar-lista"]::first-letter{font-size:0}
-.btn-obs{font-size:0}
-.btn-obs::before{content:""; display:block; width:1.15em; height:1.15em; font-size:var(--t-sm);
-  background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M16.5%203.9a2.3%202.3%200%200%201%203.3%203.3L8.5%2018.5%204%2020l1.5-4.5z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M16.5%203.9a2.3%202.3%200%200%201%203.3%203.3L8.5%2018.5%204%2020l1.5-4.5z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
-/* El punto delante de las pestañas de modo sobraba. */
-.pestana[data-accion="modo"]::before{content:none}
 
-/* ========== v294 · Superficies: menos ruido, más aire ==========
-   Había 65 sombras, 32 degradados y 18 radios distintos conviviendo. Cada
-   tarjeta llevaba borde + sombra + degradado a la vez, que es lo que hace
-   que una interfaz se vea recargada y antigua. Se deja una sola altura de
-   sombra (solo para lo que de verdad flota: modales y menús), un borde fino
-   para lo que se apoya, y tres radios. */
-:root{
-  --r-xs:9px; --r:14px; --r-s:11px; --r-lg:20px;
-  --sombra-flota:0 18px 44px -14px rgba(10,43,69,.3), 0 2px 8px rgba(10,43,69,.08);
-  --linea-suave:#e3ecf3;
-}
-.tarjeta,
-.dashboard-v130 > section, .dashboard-v130 > div,
-.metrics-v130, .acciones-v146, .panorama-v130, .mis-listas-v146, .foco-v130,
-.eval-hero, .panel-portada-v147, .envoltura-tabla{
-  box-shadow:none;
-  border:1px solid var(--linea-suave);
-  border-radius:var(--r-lg);
-}
-/* Lo que de verdad flota conserva relieve. */
-.modal, .modal-v148, .lista-menu-modal-v146, .hoja-modal, dialog,
-.menu-flotante, .popover{box-shadow:var(--sombra-flota)}
-
-/* La barra superior: color plano y sin el filete dorado. El degradado en
-   diagonal más la línea de acento era lo más fechado de la pantalla. */
-.barra-sup{
-  background:#0b4f85;
-  border-bottom:1px solid rgba(255,255,255,.12);
-}
-
-/* Control segmentado como los de ahora: carril hundido y una sola pastilla
-   blanca que marca dónde estás. */
-.pestanas{
-  background:#e7eef4; border-radius:999px; padding:4px; gap:4px;
-}
-.pestana{
-  border-radius:999px; padding:10px 6px; font-weight:600;
-  transition:background .18s var(--curva), color .18s var(--curva), box-shadow .18s var(--curva);
-}
-.pestana[aria-pressed="true"]{
-  background:#fff; color:var(--azul-oscuro);
-  box-shadow:0 1px 2px rgba(10,43,69,.1), 0 3px 10px -4px rgba(10,43,69,.25);
-}
-
-/* Las cuatro cifras, todas con el mismo peso visual. La de Promedio iba en
-   un bloque casi negro que rompía con el resto; ahora destaca por color. */
-.metrics-v130{
-  background:none !important; border:0 !important; box-shadow:none !important;
-  grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:10px !important;
-}
-.metric-v130{
-  background:#fff !important; border:1px solid var(--linea-suave) !important;
-  border-radius:var(--r) !important; box-shadow:none !important;
-  min-height:96px !important; padding:14px 12px !important;
-  display:flex !important; flex-direction:column !important;
-  justify-content:center !important; text-align:center !important;
-}
-.metric-v130 strong{letter-spacing:-.02em !important; color:var(--ink)}
-.metric-v130 span{color:var(--soft) !important; margin-top:5px !important}
-/* El emoticono de cada cifra sobraba: tres símbolos distintos compitiendo
-   con el número, que es lo que se mira. */
-.metric-v130 em{display:none !important}
-.metric-prom{background:var(--azul-claro) !important; border-color:#c2dcf1 !important}
-.metric-prom strong{color:var(--azul-oscuro) !important}
-@media (max-width:620px){
-  .metrics-v130{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
-  .metric-v130{min-height:78px !important; padding:11px 8px !important}
-}
-
-/* Botones: una sola altura, un solo radio, y el principal lleno de color. */
-.btn, .accion-fila-v146, .mas-opciones-boton-v138{
-  border-radius:var(--r); transition:background .16s var(--curva), border-color .16s var(--curva), transform .16s var(--curva);
-}
-.btn:active, .accion-fila-v146:active{transform:translateY(1px)}
-.accion-fila-v146{
-  background:#fff !important; border:1px solid var(--linea-suave) !important;
-  box-shadow:none !important; min-height:54px; gap:11px; font-weight:650;
-}
-.accion-fila-v146.primaria{
-  background:var(--azul-oscuro) !important; border-color:var(--azul-oscuro) !important;
-  color:#fff !important;
-}
-.accion-fila-v146.primaria, .accion-fila-v146.primaria *{color:#fff !important}
-
-/* Filas de la lista: sin caja dentro de caja. */
-.mis-listas-v146 .lista-fila, .mis-listas-v146 li{border-radius:var(--r)}
-
-/* v294 · Remates */
-.foco-v130{
-  background:#fff !important;
-  padding:15px 17px !important;
-  display:flex !important; align-items:flex-start !important; gap:13px !important;
-}
-.foco-v130 .foco-ico{color:var(--azul) !important; margin-top:2px}
-.foco-v130.foco-ok .foco-ico{color:var(--logro) !important}
-.foco-v130 small{color:var(--soft); font-weight:700; font-size:var(--t-xs)}
-.foco-v130 p{margin:3px 0 0; font-size:var(--t-md); font-weight:700; line-height:1.3}
-
-/* Una sola superficie destacada en la pantalla: la portada de la evaluación.
-   Un tinte suave en vez de otra caja blanca más entre tantas. */
-.eval-hero{
-  background:linear-gradient(180deg,#f2f8fd 0%,#ffffff 62%) !important;
-  border-color:#d9e8f4 !important;
-}
-
-/* Los tres puntos de cada lista iban en su propia caja con borde: caja dentro
-   de caja. Ahora es solo el botón. */
-.mis-listas-v146 .btn-menu-lista, .lista-fila-v146 .btn-menu-lista{
-  border:0 !important; background:transparent !important; box-shadow:none !important;
-}
-.mis-listas-v146 .btn-menu-lista:hover{background:var(--surface-2) !important}
-
-/* Un poco más de aire dentro de las tarjetas en pantalla grande. */
-@media (min-width:1100px){
-  .tarjeta, .panel-portada-v147{padding:20px 22px}
-  .mis-listas-v146, .acciones-v146, .panorama-v130{padding:16px 18px}
-}
-
-/* ================= v295 · Un aspecto de app de hoy =================
-   La v294 fue una limpieza, no un cambio de aspecto: mismos colores, mismo
-   armazón azul oscuro. Lo primero que se ve de una app es su armazón, y el
-   de aquí era un bloque azul con filete dorado, de hace diez años. Ahora:
-   cabecera clara, fondo neutro y cálido, más aire y tipografía más grande.
-   El azul del colegio se mantiene, pero como acento, no como fondo. */
-:root{
-  --bg:#f6f7f9;
-  --surface:#fff;
-  --surface-2:#f1f3f6;
-  --ink:#16222e;
-  --soft:#5e6b7a;
-  --line:#e6e9ee;
-  --linea-suave:#e9ecf1;
-  --azul:#1668b3;
-  --azul-oscuro:#0f4c81;
-  --azul-claro:#e9f2fb;
-  --logro:#13855c;
-  --logro-claro:#e8f6ef;
-  --oro:#c9820a;
-  --r-xs:10px; --r-s:13px; --r:16px; --r-lg:22px;
-  --t-micro:calc(11.5px * var(--esc));
-  --t-xs:calc(13px * var(--esc));
-  --t-sm:calc(14.5px * var(--esc));
-  --t-base:calc(15.5px * var(--esc));
-  --t-md:calc(17px * var(--esc));
-  --t-lg:calc(19px * var(--esc));
-  --t-xl:calc(24px * var(--esc));
-  --t-2xl:calc(31px * var(--esc));
-}
-body{background:var(--bg); color:var(--ink)}
-
-/* Cabecera clara. El escudo y el curso pasan a primer plano sobre blanco, y
-   el azul queda para lo que hay que mirar. */
-.barra-sup{
-  background:rgba(255,255,255,.88) !important;
-  -webkit-backdrop-filter:saturate(180%) blur(14px);
-          backdrop-filter:saturate(180%) blur(14px);
-  color:var(--ink) !important;
-  border-bottom:1px solid var(--line) !important;
-}
-.barra-sup .marca, .barra-sup .interior::before{color:var(--ink) !important}
-.barra-sup .marca small{color:var(--soft) !important; opacity:1}
-.barra-sup .estado{color:var(--soft) !important; opacity:1}
-.barra-sup .escudo-barra{filter:none}
-/* El selector de curso: era texto blanco sobre fondo translúcido, pensado
-   para la cabecera azul. Sobre la cabecera clara quedaba invisible. */
-.barra-sup .pildora-curso{
-  background:var(--azul-claro) !important;
-  border:1px solid #d1e4f6 !important;
-  border-radius:999px !important;
-  padding:7px 14px !important;
-}
-.barra-sup .pildora-curso, .barra-sup .pildora-curso *{color:var(--azul-oscuro) !important}
-.barra-sup .pildora-curso svg{stroke:currentColor !important; fill:none !important; opacity:.9}
-.barra-sup .pildora-curso:hover{background:#dfecf9 !important}
-.barra-sup select{
-  background:var(--surface-2) !important; color:var(--ink) !important;
-  border:1px solid var(--line) !important; border-radius:999px !important;
-}
-/* El escudo, más grande y sin recuadro, como en el resto de sus trabajos. */
-.barra-sup .escudo-barra{
-  width:44px !important; height:44px !important;
-  background:none !important; border:0 !important; box-shadow:none !important;
-}
-
-/* Más aire y esquinas más suaves: es lo que distingue una app de ahora de
-   una de hace unos años. */
-.tarjeta, .panel-portada-v147, .eval-hero,
-.metrics-v130, .acciones-v146, .panorama-v130, .mis-listas-v146, .foco-v130,
-.envoltura-tabla{border-radius:var(--r-lg) !important}
-.tarjeta, .panel-portada-v147{padding:18px}
-@media (min-width:1100px){
-  .tarjeta, .panel-portada-v147{padding:22px 24px}
-}
-
-/* Títulos con más presencia y texto con más respiro. */
-h2, .panel-portada-v147 > h2{font-size:var(--t-xl); letter-spacing:-.02em; line-height:1.18}
-h3, h4{letter-spacing:-.01em}
-p, li, td, .sub{line-height:1.5}
-
-/* El carril de pestañas, más alto y con la pastilla bien marcada. */
-.pestanas{background:var(--surface-2) !important; padding:5px !important}
-.pestana{padding:11px 8px !important; font-size:var(--t-sm)}
-
-/* Estados en pastillas suaves en vez de texto de color suelto. */
-.metric-logro strong{color:var(--logro) !important}
-.metric-prom{background:var(--azul-claro) !important; border-color:#d3e6f7 !important}
-
-/* v295 · Las cifras de Resumen y Consolidado son otro componente y se habían
-   quedado con el bloque azul casi negro. Mismo trato que las de Evaluar. */
-.seccion-v147 .metricas{gap:10px !important; background:none !important; border:0 !important}
-.seccion-v147 .metrica{
-  background:#fff !important; border:1px solid var(--linea-suave) !important;
-  border-radius:var(--r) !important; box-shadow:none !important;
-  color:var(--ink) !important;
-}
-.seccion-v147 .metrica:first-child{
-  background:var(--azul-claro) !important; border-color:#d1e4f6 !important;
-}
-.seccion-v147 .metrica:first-child b,
-.seccion-v147 .metrica:first-child strong{color:var(--azul-oscuro) !important}
-.seccion-v147 .metrica b, .seccion-v147 .metrica strong{color:var(--ink) !important}
-.seccion-v147 .metrica span{color:var(--soft) !important}
-
-/* v295 · El filete azul con línea dorada encima de cada portada es el mismo
-   adorno que se quitó de la cabecera. Fuera: la tarjeta se identifica por su
-   contenido, no por una banda de color. El padding de arriba que lo dejaba
-   libre ya no hace falta. */
-.seccion-v147 .panel-portada-v147::before,
-.seccion-v147 .panel-portada-v147::after{content:none !important}
-.seccion-resumen-v147 .panel-portada-v147,
-.seccion-curso-v147 .panel-portada-v147,
-.seccion-consolidado-v147 .panel-portada-v147{padding-top:20px !important}
-@media (min-width:1100px){
-  .seccion-v147 .panel-portada-v147{padding-top:22px !important}
-}
-
-</style>
 
 </head>
 <body>
@@ -6049,7 +5765,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v296";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v297";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -7383,7 +7099,41 @@ document.addEventListener("scroll", (e) => {
 /* v285 · Al girar el teléfono o cambiar el alto visible (teclado, barra del
    navegador) la tabla cambia de ancho. Sin recalcular, el cuadro del objetivo
    conserva el ancho anterior y se pasa del borde. */
-function reajustarAncho() { marcarTablasAnchas(); encajarTextos(); correrObjetivos(); }
+/* v297 · Baja el tamaño del nombre hasta que quepa en su columna, en vez de
+   partirlo en dos líneas. Mismo criterio que encajarTextos() pero a lo ancho. */
+const PISO_NOMBRE = 9.5;
+function encajarNombres(raiz) {
+  const nombres = [...(raiz || document).querySelectorAll(".planilla-marcar tbody .student-name-v152")];
+  nombres.forEach((n) => {
+    // El tamaño del nombre está puesto con !important en la hoja, así que
+    // hay que escribirlo también con prioridad o no entra.
+    n.style.removeProperty("font-size");
+    if (n.scrollWidth <= n.clientWidth + 0.5) return;
+    let px = parseFloat(getComputedStyle(n).fontSize) || 15;
+    let vueltas = 0;
+    while (n.scrollWidth > n.clientWidth + 0.5 && px > PISO_NOMBRE && vueltas++ < 40) {
+      px -= 0.5;
+      n.style.setProperty("font-size", px + "px", "important");
+    }
+  });
+  // Todos los nombres de la tabla al mismo tamaño: el del más apretado. Con
+  // cada nombre a su medida la columna quedaba con letras de siete tamaños
+  // distintos, que se ve desordenado.
+  if (!nombres.length) return;
+  let menor = Infinity;
+  nombres.forEach((n) => { menor = Math.min(menor, parseFloat(getComputedStyle(n).fontSize) || 15); });
+  if (!isFinite(menor)) return;
+  // Suelo de 12 px al igualar: un solo nombre muy largo arrastraba la columna
+  // entera a 9,5 px. Ese nombre conserva su tamaño menor; los demás no bajan
+  // de 12.
+  const comun = Math.max(menor, 12);
+  nombres.forEach((n) => {
+    const actual = parseFloat(getComputedStyle(n).fontSize) || 15;
+    if (actual > comun + 0.01) n.style.setProperty("font-size", comun + "px", "important");
+  });
+}
+
+function reajustarAncho() { marcarTablasAnchas(); encajarTextos(); encajarNombres(); correrObjetivos(); }
 window.addEventListener("resize", reajustarAncho);
 window.addEventListener("orientationchange", () => setTimeout(reajustarAncho, 250));
 if (window.visualViewport) window.visualViewport.addEventListener("resize", reajustarAncho);
@@ -7500,6 +7250,7 @@ function pintar() {
   pintarEstado();
   marcarTablasAnchas();
   encajarTextos();
+  encajarNombres();
   correrObjetivos();
 }
 
