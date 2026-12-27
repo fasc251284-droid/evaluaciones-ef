@@ -5842,7 +5842,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v301";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v302";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -12559,5 +12559,38 @@ function pedirRestaurar() {
 })();
 
 </script>
+
+<style media="screen and (min-width:1000px)">
+/* ============================================================
+   v302 · La planilla, a tamaño de computador
+   En el teléfono las casillas son grandes porque se marcan con el dedo. En
+   el computador se marca con el puntero, y además la tabla se estira para
+   llenar el ancho: con pocos indicadores cada casilla de 44 px ocupaba
+   69 px, el nombre 264 y la fila 53. Todo se veía inflado y entraban pocos
+   estudiantes en pantalla.
+   Aquí se compacta solo para pantalla grande; el teléfono no cambia.
+   ============================================================ */
+.planilla-marcar tbody .cas{ width:32px !important; height:32px !important }
+.planilla-marcar tbody .asis{
+  width:28px !important; height:28px !important;
+  min-height:28px !important; min-width:28px !important; font-size:var(--t-xs) !important;
+}
+/* El alto de la fila lo fija la celda del nombre, no el botón de marca. */
+.planilla-marcar tbody tr>td.col-fija{ height:38px !important }
+/* Con pocos indicadores la tabla se estira para llenar el ancho y repartía
+   el sobrante entre todas las casillas, dejándolas con mucho aire. Ahora las
+   casillas se quedan en su medida y lo que sobra se lo lleva la columna del
+   nombre, donde sí sirve: caben nombres largos sin achicar la letra. */
+.planilla-marcar .celda-tap{ width:46px !important }
+.planilla-marcar thead th.th-lnl{ width:46px !important }
+.planilla-marcar thead th.izq, .planilla-marcar tbody td.izq{ width:100% }
+.planilla-marcar tbody td{ padding-top:2px !important; padding-bottom:2px !important }
+.planilla-marcar tbody tr{ height:38px }
+.planilla-marcar tbody td.izq{ padding-left:10px !important }
+.planilla-marcar thead th{ padding-top:4px; padding-bottom:4px }
+.planilla-marcar .th-lnl{ font-size:var(--t-micro) }
+/* La nota y el recuento de cada fila, más discretos. */
+.planilla-marcar tbody .celda-nota, .planilla-marcar tbody .celda-logro{ font-size:var(--t-xs) }
+</style>
 </body>
 </html>
