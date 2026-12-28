@@ -5914,7 +5914,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v305";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v306";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -6996,7 +6996,7 @@ async function armarPdfDelInforme(zona) {
       pdfMake.createPdf({
         pageSize: { width: W, height: H }, pageMargins: [M, 92, M, 38], images: { escudo }, defaultStyle: { fontSize: 9 }, content: piezasPdf(zona, util, regla, nivel),
         header: (p, t) => { hojas = t; return { margin: [M, 18, M, 0], stack: [{ columnGap: 6, columns: [{ image: "escudo", fit: [56, 56], width: 47 },
-          { width: "*", margin: [4, 1, 0, 0], stack: lineas.map((x) => ({ text: x, fontSize: 8, lineHeight: 1.08 })) }, { width: 90, alignment: "right", color: "#555", stack: derecha.map((x) => ({ text: x, fontSize: 8, lineHeight: 1.08 })) }] },
+          { width: "*", margin: [4, Math.max(0, (56 - lineas.length * 10.13) / 2), 0, 0], stack: lineas.map((x) => ({ text: x, fontSize: 8, lineHeight: 1.08 })) }, { width: 90, alignment: "right", color: "#555", stack: derecha.map((x) => ({ text: x, fontSize: 8, lineHeight: 1.08 })) }] },
           { canvas: [{ type: "line", x1: 0, y1: 0, x2: util, y2: 0, lineWidth: 0.6, lineColor: "#c9d6df" }], margin: [0, 6, 0, 0] }] }; },
         footer: (p, t) => (t > 1 ? { text: `${p} / ${t}`, fontSize: 8, color: "#8a99a3", alignment: "right", margin: [M, 10, M, 0] } : null),
         /* un título nunca queda solo al final, ni una tabla chica partida */
@@ -11706,7 +11706,7 @@ function imprimirNotasCurso() {
 }
 
 
-/* ---- v305 · El panorama, también impreso ----
+/* ---- v306 · El panorama, también impreso ----
    El conversor a PDF y el .docx aceptan imágenes, no SVG, así que para
    imprimir el gráfico se vuelve a dibujar en un lienzo y se guarda como PNG.
    Se dibuja al doble de tamaño para que no se vea pixelado en el papel. */
@@ -12630,7 +12630,7 @@ function exportarWordConsolidado() {
     wTabla(cab, cuerpo, anchos),
   ];
 
-  /* ---- v305 · El panorama también en el Word ---- */
+  /* ---- v306 · El panorama también en el Word ---- */
   const pan = panoramaCurso();
   const anchoGrafMm = Math.min(170, m.anchoMm - 24);
   const png = pan.orden.length > 1 ? bytesDeDataURL(graficoAvancePNG(Math.round(anchoGrafMm * 2.8346), 150)) : null;
