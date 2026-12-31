@@ -844,7 +844,7 @@ th.col-fija{background:var(--surface-2); z-index:3}
   .hoja-impresion{display:block}
   /* Encabezado único del colegio: el mismo de Fichas JP2 y las demás apps */
   .membrete{display:flex; align-items:center; gap:8pt; margin-bottom:9pt; padding-bottom:6pt;
-    border-bottom:.6pt solid #c9d6df; font-family:Roboto,Helvetica,Arial,sans-serif; color:#111}
+    border-bottom:2.4pt solid #0b7a75; font-family:Nun,Helvetica,Arial,sans-serif; color:#111}
   .membrete img{height:56pt; width:auto; flex:0 0 auto}
   .membrete .txt{flex:1 1 auto; font-size:8pt; line-height:1.27}
   .membrete .txt span{display:block}
@@ -855,8 +855,8 @@ th.col-fija{background:var(--surface-2); z-index:3}
   .hoja-impresion th,.hoja-impresion td{padding:2px 3px; border:1px solid #b9cfdc;
     white-space:normal; overflow-wrap:anywhere; word-break:break-word; overflow:hidden;
     vertical-align:top; text-align:center}
-  .hoja-impresion th{background:#e4f0f8; text-transform:none; letter-spacing:0;
-    font-weight:700; color:#111; vertical-align:bottom}
+  .hoja-impresion th{background:#07524f; text-transform:none; letter-spacing:0;
+    font-weight:700; color:#fff; print-color-adjust:exact; -webkit-print-color-adjust:exact; vertical-align:bottom}
   .hoja-impresion thead th{font-size:1.05em}
   .hoja-impresion .c-n,.hoja-impresion .c-asis,.hoja-impresion .c-pts,
   .hoja-impresion .c-pct,.hoja-impresion .c-nota,.hoja-impresion .c-marca{
@@ -925,8 +925,8 @@ th.col-fija{background:var(--surface-2); z-index:3}
   .hoja-impresion col.col-res{width:28mm}
   .hoja-impresion col.col-pts{width:13mm}
   .hoja-impresion .tabla-detalle .c-n{text-align:center}
-  .hoja-impresion .fila-rotulo th{background:#fff; border:0; border-bottom:1.5px solid #0c3f63;
-    font-size:9.5px; font-weight:800; color:#0c3f63; padding:0 0 3px; letter-spacing:.01em}
+  .hoja-impresion .fila-rotulo th{background:#fff; border:0; border-bottom:1.5px solid #0b7a75;
+    font-size:9.5px; font-weight:800; color:#07524f; padding:0 0 3px; letter-spacing:.01em}
   /* No poner break-after:avoid sobre el thead: Safari deja de repetirlo en
      cada hoja y la segunda página aparece sin encabezado, como cortada.
      Basta con que la fila del encabezado no se parta por dentro. */
@@ -959,8 +959,8 @@ th.col-fija{background:var(--surface-2); z-index:3}
   .leyenda-oa .oa-titulo{break-after:avoid}
   .nota-dua,.nota-med{break-inside:avoid}
   .hoja-impresion .tabla-leyenda{width:100%; margin:0 0 8px; border-collapse:collapse}
-  .hoja-impresion .tabla-leyenda th{background:var(--surface-2); font-size:7.5px;
-    letter-spacing:.06em; text-transform:uppercase; color:#3a4a54; font-weight:700;
+  .hoja-impresion .tabla-leyenda th{background:#07524f; font-size:7.5px;
+    letter-spacing:.06em; text-transform:uppercase; color:#fff; font-weight:700;
     text-align:left; padding:4px 6px; border:1px solid var(--line)}
   .hoja-impresion .tabla-leyenda th.c-n{text-align:center}
   .hoja-impresion .tabla-leyenda td{border:1px solid var(--line); padding:3px 6px; vertical-align:middle}
@@ -971,7 +971,8 @@ th.col-fija{background:var(--surface-2); z-index:3}
     border-left:2px solid #a86c00; background:#f7f3ea}
   .nota-med{font-size:8px; line-height:1.4; margin:0 0 6px; padding:4px 7px;
     border-left:2px solid #175f85; background:#eef4f8}
-  .rot-informe{font-size:11pt; font-weight:700; color:#0f3a52; margin:10pt 0 4pt}
+  .rot-informe{font-size:12pt; font-weight:700; color:#07524f; background:#def3f1; border-left:6pt solid #0b7a75; padding:2pt 6pt; margin:10pt 0 4pt;
+    print-color-adjust:exact; -webkit-print-color-adjust:exact}
   /* Sin print-color-adjust, el navegador omite los fondos al imprimir y la
      columna Logro salía ancha y vacía. Con esto la barra sí se imprime. */
   .barra-pdf{display:block; height:7px; background:#edf4f8; border-radius:4px; overflow:hidden;
@@ -984,19 +985,20 @@ th.col-fija{background:var(--surface-2); z-index:3}
   .res-no{color:#8e2118; font-weight:700}
   .obs-informe{font-size:8.5px; line-height:1.45; margin:3px 0 6px; padding:4px 7px;
     background:#f4f8fa; border-radius:3px}
-  .tabla-firmas th{width:26%; text-align:left; background:#edf4f8; padding:7px 8px}
+  .tabla-firmas th{width:26%; text-align:left; background:#def3f1; color:#07524f; padding:7px 8px}
   .tabla-firmas td.linea{height:30px}
   .tabla-firmas td.firma{text-align:center; padding-top:26px; border:0;
     border-top:1px solid #102b38; font-size:8.5px}
-  .titulo-hoja{font-size:15pt; line-height:1.2; font-weight:700; color:#0f3a52; text-align:center; margin:0 0 9pt; font-family:Roboto,Helvetica,Arial,sans-serif}
+  .titulo-hoja{font-size:15pt; line-height:1.2; font-weight:700; color:#fff; background:#07524f; padding:5pt 10pt; text-align:center; margin:0 0 9pt; font-family:Nun,Helvetica,Arial,sans-serif;
+    print-color-adjust:exact; -webkit-print-color-adjust:exact}
   .hoja-impresion table.ficha-hoja{width:100%; table-layout:fixed; margin:0 0 9px; font-size:9px}
   /* Seis columnas fijas: los rótulos y los datos quedan alineados de una fila
      a otra, sin importar cuánto texto tenga cada uno. */
   .ficha-hoja th{width:15%}
   .ficha-hoja td{width:18.33%}
-  .ficha-hoja th{white-space:normal; text-align:left; vertical-align:middle;
-    background:var(--surface-2); font-size:7.5px; letter-spacing:.06em; text-transform:uppercase;
-    color:#3a4a54; padding:4px 6px; border:1px solid var(--line); font-weight:700; line-height:1.2}
+  .hoja-impresion .ficha-hoja th{white-space:normal; text-align:left; vertical-align:middle;
+    background:#def3f1; font-size:7.5px; letter-spacing:.06em; text-transform:uppercase;
+    color:#07524f; padding:4px 6px; border:1px solid var(--line); font-weight:700; line-height:1.2}
   .ficha-hoja td{text-align:left; vertical-align:middle; padding:4px 8px;
     border:1px solid var(--line); line-height:1.2}
   .leyenda-oa{line-height:1.4; margin:0 0 8px}
@@ -5914,7 +5916,7 @@ const HOJAS = {
   carta:  { nombre: "Carta",  corto: 216, largo: 279 },
   oficio: { nombre: "Oficio", corto: 216, largo: 330 },
 };
-const VERSION_APP = "v306";   // debe coincidir con el CACHE de sw.js
+const VERSION_APP = "v307";   // debe coincidir con el CACHE de sw.js
 const CLAVE_HOJA = PREFIJO + "hoja";
 const hojaGuardada = () => (HOJAS[localStorage.getItem(CLAVE_HOJA)] ? localStorage.getItem(CLAVE_HOJA) : "carta");
 
@@ -6774,6 +6776,15 @@ function emparejarFilas(tabla, anchos) {
 const GUION_PDF = ["../lib/pdfmake-0.2.10.js", "https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js"];
 const GUION_LETRAS = ["../lib/pdfmake-letras-0.2.10.js", "https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js"];
 const GUION_EXCEL = ["../lib/xlsx-0.18.5.js", "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"];
+/* Letra y diseño con color de los PDF y Word, igual que en Fichas JP2 y Notas JP2. */
+const GUION_FORMATO = "../lib/formato-jp2-1.js";
+const COLOR_EF = { k: "#0b7a75", o: "#07524f", l: "#def3f1" };
+let cargandoFormato = null;
+function formatoDocumentos() {
+  if (window.JP2F) return Promise.resolve();
+  return cargandoFormato || (cargandoFormato = cargarGuion(GUION_FORMATO).catch((e) => { cargandoFormato = null; throw e; }));
+}
+setTimeout(() => formatoDocumentos().catch(() => {}), 4000);   // queda guardado para usarlo sin señal
 let cargandoHerramientasPdf = null;
 
 /* Las piezas viven en este mismo sitio: así funcionan aunque la red del colegio bloquee las páginas externas. */
@@ -6789,10 +6800,11 @@ function cargarGuion(url) {
 }
 
 async function herramientasPdf() {
-  if (window.pdfMake && window.pdfMake.vfs) return window.pdfMake;
+  if (window.pdfMake && window.pdfMake.vfs && window.JP2F) return window.pdfMake;
   if (!cargandoHerramientasPdf) {
-    cargandoHerramientasPdf = cargarGuion(GUION_PDF).then(() => cargarGuion(GUION_LETRAS)).then(() => {
+    cargandoHerramientasPdf = cargarGuion(GUION_PDF).then(() => cargarGuion(GUION_LETRAS)).then(formatoDocumentos).then(() => {
       if (!window.pdfMake) throw new Error("las herramientas para el PDF llegaron incompletas");
+      JP2F.pdf(window.pdfMake);
       return window.pdfMake;
     }).catch((e) => { cargandoHerramientasPdf = null; throw e; });
   }
@@ -6807,9 +6819,8 @@ async function medidorPdf(pdfMake) {
   const lienzo = document.createElement("canvas").getContext("2d");
   let normal = "Arial", negra = "Arial";
   try {
-    const bytes = (n) => { const b = atob(pdfMake.vfs[n]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
-    const f1 = new FontFace("RobotoPdf", bytes("Roboto-Regular.ttf")), f2 = new FontFace("RobotoPdfN", bytes("Roboto-Medium.ttf"));
-    await Promise.all([f1.load(), f2.load()]); document.fonts.add(f1); document.fonts.add(f2); normal = "RobotoPdf"; negra = "RobotoPdfN";
+    const f1 = new FontFace("LetraPdf", JP2F.bytes(JP2F.TTF.normal).buffer), f2 = new FontFace("LetraPdfN", JP2F.bytes(JP2F.TTF.negra).buffer);
+    await Promise.all([f1.load(), f2.load()]); document.fonts.add(f1); document.fonts.add(f2); normal = "LetraPdf"; negra = "LetraPdfN";
   } catch {}
   const ancho = (t, tam, negrita) => { lienzo.font = `100px ${negrita ? negra : normal}`; return lienzo.measureText(t).width * tam / 100; };
   return (reglaPdf = { ancho, lineas(t, tam, negrita, util) {
@@ -6819,7 +6830,7 @@ async function medidorPdf(pdfMake) {
   } });
 }
 
-const AZUL_PDF = "#0f3a52", LINEA_PDF = "#999", CLASE_COLOR = { "res-ok": "#126b45", "res-proceso": "#8a5c00", "res-no": "#a3271c" };
+const LINEA_PDF = "#cfdae2", CLASE_COLOR = { "res-ok": "#126b45", "res-proceso": "#8a5c00", "res-no": "#a3271c" };
 /* Texto de un nodo en tramos: conserva negritas y colores, y junta los espacios del código */
 function tramosPdf(nodo, base = {}) {
   const out = [];
@@ -6840,7 +6851,8 @@ function tramosPdf(nodo, base = {}) {
 
 /* Convierte la hoja armada en las piezas del PDF. "nivel" achica un poco letra y aire cuando así se ahorra una hoja. */
 function piezasPdf(zona, util, regla, nivel) {
-  const [TAM, AIRE] = [[9, 3], [8.8, 2.2], [8.4, 1.6], [8, 1.2]][nivel];
+  const [TAM, AIRE] = [[10, 2.6], [9.6, 2], [9, 1.5], [8.4, 1.1], [8, 0.7]][nivel], C = COLOR_EF;
+  let numSec = 0, numOA = 0;
   const copia = document.createElement("div"); copia.innerHTML = zona.innerHTML;
   // las tablas venían partidas para la impresión del navegador: aquí se vuelven a unir
   copia.querySelectorAll(".rot-informe, .eval-titulo").forEach((n) => { if (/· continuación\s*$/.test(n.textContent)) n.remove(); });
@@ -6851,13 +6863,13 @@ function piezasPdf(zona, util, regla, nivel) {
     const c = a.querySelector("tbody"); [...t.querySelectorAll("tbody tr")].forEach((f) => c.appendChild(f)); t.remove();
   });
 
-  const caja = (px, py) => ({ hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => LINEA_PDF, vLineColor: () => LINEA_PDF,
+  const caja = (px, py) => ({ hLineWidth: () => 0.6, vLineWidth: () => 0.6, hLineColor: () => LINEA_PDF, vLineColor: () => LINEA_PDF,
     paddingLeft: () => px, paddingRight: () => px, paddingTop: () => py, paddingBottom: () => py });
   const texto = (n) => tramosPdf(n).map((x) => x.text).join("");
-  const nota = (n, color, fondo) => ({ margin: [0, 4, 0, 6], table: { widths: ["*"], body: [[{ text: tramosPdf(n), fontSize: 8.5, alignment: "justify", lineHeight: 1.12, fillColor: fondo, color: "#22343f" }]] },
-    layout: { hLineWidth: () => 0, vLineWidth: (i) => (i === 0 ? 2 : 0), vLineColor: () => color, paddingLeft: () => 7, paddingRight: () => 7, paddingTop: () => 4, paddingBottom: () => 4 } });
+  const nota = (n, color, fondo) => ({ margin: nivel > 2 ? [0, 1, 0, 3] : [0, 4, 0, 6], table: { widths: ["*"], body: [[{ text: tramosPdf(n), fontSize: 9, alignment: "justify", lineHeight: 1.05, fillColor: fondo, color: "#22343f" }]] },
+    layout: { hLineWidth: () => 0, vLineWidth: (i) => (i === 0 ? 4 : 0), vLineColor: () => color, paddingLeft: () => 7, paddingRight: () => 7, paddingTop: () => (nivel > 2 ? 2 : 4), paddingBottom: () => (nivel > 2 ? 2 : 4) } });
 
-  const FIJOS = { "c-n": 24, "col-num": 32, "c-asis": 54, "c-pts": 40, "col-pts": 36, "c-pct": 38, "c-nota": 44, "col-cuenta": 70, "col-barra": 66, "col-barra-ancha": 130, "col-res": 104 };
+  const FIJOS = { "c-n": 24, "col-num": 32, "c-asis": 68, "c-pts": 40, "col-pts": 36, "c-pct": 46, "c-nota": 44, "col-cuenta": 70, "col-barra": 66, "col-barra-ancha": 130, "col-res": 104 };
   const tabla = (t) => {
     const cab = [...t.querySelectorAll("thead tr")], filas = [...t.querySelectorAll("tbody tr")];
     const guia = cab.find((f) => f.children.length > 1) || filas[0], celdasGuia = [...guia.children], n = celdasGuia.length;
@@ -6875,12 +6887,13 @@ function piezasPdf(zona, util, regla, nivel) {
       px = marcas > 14 ? 2 : 3;
       anchos = clases.map((c) => (/c-n\b/.test(c) ? 20 : /c-asis/.test(c) ? 24 : /c-pts/.test(c) ? 38 : /c-pct/.test(c) ? 34 : /c-nota/.test(c) ? 32 : 0));
       const resto = util - anchos.reduce((a, b) => a + b, 0), largo = Math.max(...filas.map((f) => regla.ancho(texto(f.children[1]), tam, false)), 60) + 2 * px + 2;
-      const obs = conObs ? Math.max(64, resto * 0.16) : marcas > 24 ? 0 : 50;
-      let nom = Math.min(largo, resto * (marcas > 14 ? 0.3 : 0.36)), m = (resto - obs - nom) / Math.max(1, marcas);
+      const obs = conObs ? Math.max(80, resto * 0.17) : marcas > 24 ? 0 : 50;
+      /* el nombre en una sola línea mientras a cada marca le queden 24 puntos: así la nómina ocupa menos hojas */
+      let nom = Math.min(largo, Math.max(resto * (marcas > 14 ? 0.3 : 0.36), resto - obs - marcas * 24)), m = (resto - obs - nom) / Math.max(1, marcas);
       if (m > 46) { m = 46; }
       const sobra = resto - obs - nom - m * marcas;
       anchos = anchos.map((w, k) => w || (/c-marca/.test(clases[k]) ? m : k === kObs ? obs + sobra * 0.7 : nom + sobra * 0.3));
-      tamMarca = Math.max(5.6, Math.min(TAM, (m - 3) / 2.05)); if (m < 24) px = 1.5;
+      tamMarca = Math.max(5.6, Math.min(TAM, (m - 3) / 1.75)); if (m < 24) px = 1.5;
     } else {
       // columnas de notas: parejas, y el nombre con lo que necesita
       const kNom = clases.findIndex((c) => /c-nom/.test(c));
@@ -6896,16 +6909,16 @@ function piezasPdf(zona, util, regla, nivel) {
       }
     }
     /* pdfmake suma el relleno y la línea a cada columna: aquí se descuentan */
-    const wide = anchos.map((w) => Math.max(6, w - 2 * px - 0.5));
+    const wide = anchos.map((w) => Math.max(6, w - 2 * px - 0.66));
     const fila = (tr, enCab) => {
-      if (tr.classList.contains("fila-rotulo")) return [{ text: texto(tr), colSpan: n, bold: true, fontSize: 9.5, color: AZUL_PDF, border: [false, false, false, true], margin: [-px, 2, 0, 1] }, ...Array(n - 1).fill({})];
+      if (tr.classList.contains("fila-rotulo")) return [{ text: texto(tr), colSpan: n, bold: true, fontSize: 11, color: C.o, fillColor: C.l, border: [false, false, false, false], margin: [Math.max(0, 6 - px), 1, 0, 0] }, ...Array(n - 1).fill({})];
       const nf = tr.classList.contains("fila-nota"), cs = [...tr.children].map((c, k) => {
-        const barra = c.querySelector(".barra-pdf i"), marca = /c-marca/.test(clases[k]), izq = c.classList.contains("izq"), fs = marca ? (enCab ? tamMarca : Math.min(TAM, Math.max(tamMarca, (anchos[k] - 4) / 1.35))) : enCab ? Math.min(tam, 8.6) : tam;
+        const barra = c.querySelector(".barra-pdf i"), marca = /c-marca/.test(clases[k]), izq = c.classList.contains("izq"), fs = marca ? (enCab ? tamMarca : Math.min(TAM, Math.max(tamMarca, (anchos[k] - 4) / 1.35))) : enCab ? Math.min(tam, 9.4) : tam, prom = !enCab && !nf && k === n - 1 && /tabla-consolidado/.test(t.className);
         if (barra) { const w = wide[k], v = Math.max(0, Math.min(100, parseFloat(barra.style.width) || 0)) / 100 * w, h = 5.5;
           return { _barra: h, canvas: [{ type: "rect", x: 0, y: 0, w, h, r: 2.7, color: "#e6eef3" }, ...(v > 1 ? [{ type: "rect", x: 0, y: 0, w: Math.max(v, h), h, r: 2.7, color: colorDeBarra(barra) }] : [])] }; }
-        const tr_ = tramosPdf(c, enCab || nf ? { bold: true } : {}), plano = tr_.map((x) => x.text).join("");
-        return { text: tr_.length ? tr_ : " ", fontSize: fs, alignment: izq ? "left" : "center", color: "#111", fillColor: enCab ? "#e4f0f8" : nf ? "#eef5fa" : undefined,
-          _l: regla.lineas(plano || " ", fs, enCab || nf || tr_.every((x) => x.bold), wide[k]) * fs * 1.1719, _f: fs };
+        const tr_ = tramosPdf(c, enCab || nf || prom ? { bold: true } : {}), plano = tr_.map((x) => x.text).join("");
+        return { text: tr_.length ? tr_ : " ", fontSize: fs, alignment: izq ? "left" : "center", color: enCab ? "#fff" : nf || prom ? C.o : "#111", fillColor: enCab ? C.o : nf || prom ? C.l : undefined,
+          _l: regla.lineas(plano || " ", fs, enCab || nf || prom || tr_.every((x) => x.bold), wide[k]) * fs * 1.1719, _f: fs };
       });
       const alto = Math.max(...cs.map((c) => c._l || 0));
       cs.forEach((c) => { const d = c._barra ? (alto - c._barra) / 2 : (alto - c._l) / 2; if (d > 0.3) c.margin = [0, d, 0, 0]; delete c._l; delete c._f; delete c._barra; });
@@ -6924,49 +6937,46 @@ function piezasPdf(zona, util, regla, nivel) {
     return mejor;
   };
   const out = [];
-  const titulo = (x, sig) => { const filas = sig && sig.tagName === "TABLE" ? sig.querySelectorAll("tr").length : 2; x.id = "sec" + (filas <= 10 ? filas : 4) + "-" + out.length; x.headlineLevel = 1; out.push(x); };
+  const titulo = (x, sig) => { const filas = sig && sig.tagName === "TABLE" ? sig.querySelectorAll("tr").length : 2, y = { text: "\u00a0", fontSize: 1, lineHeight: 0.1 };   // el salto de hoja se pone antes del título completo, no dentro de su cuadro
+    y.id = "sec" + (filas <= 10 ? filas : 4) + "-" + out.length; y.headlineLevel = 1; out.push(y, x); };
   const ver = (nodo) => {
     const c = nodo.className || "";
     if (/membrete/.test(c)) return;
-    if (/titulo-hoja/.test(c)) out.push({ text: texto(nodo), fontSize: 15, bold: true, color: AZUL_PDF, alignment: "center", margin: [0, 0, 0, 8] });
+    if (/titulo-hoja/.test(c)) { const [a, ...b] = texto(nodo).split(" · "); out.push(JP2F.banda(a, b.join(" · ") || "Educación Física y Salud", C, [0, 0, 0, 7])); }
     else if (/ficha-hoja/.test(c)) {
-      const r = 72, v = (util - 3 * r) / 3;
-      out.push({ margin: [0, 0, 0, 8], layout: caja(5, 3), table: { widths: [r, v, r, v, r, v].map((w) => w - 10.5), body: [...nodo.querySelectorAll("tr")].map((tr) => {
-        const cs = []; let mas = 0;
-        [...tr.children].forEach((x) => { const et = x.tagName === "TH", sp = x.colSpan || 1, w = (et ? r : v + (sp - 1) / 2 * (r + v)) - 10.5, tx = tramosPdf(x, et ? { bold: true } : {}), l = regla.lineas(texto(x) || " ", et ? 8 : 8.8, et, w) * (et ? 8 : 8.8) * 1.1719;
-          cs.push({ text: tx.length ? tx : " ", fontSize: et ? 8 : 8.8, color: "#111", fillColor: et ? "#eef5fa" : undefined, colSpan: sp, _l: l }); mas = Math.max(mas, l); for (let k = 1; k < sp; k++) cs.push({}); });
-        cs.forEach((x) => { if (x._l) { const d = (mas - x._l) / 2; if (d > 0.2) x.margin = [0, d, 0, 0]; delete x._l; } });
-        return cs; }) } });
-    } else if (/leyenda-escala/.test(c)) out.push({ text: tramosPdf(nodo), fontSize: 8.5, margin: [0, 0, 0, 5], alignment: "justify" });
+      const pares = [];
+      nodo.querySelectorAll("th").forEach((th) => { const td = th.nextElementSibling; if (td) pares.push([texto(th), tramosPdf(td), (td.colSpan || 1) > 1 && texto(td).length > 24 ? 2 : 1]); });
+      out.push(JP2F.tarjetas(pares, C, (util > 600 || nivel > 1) && pares.reduce((s, p) => s + p[2], 0) !== 9 ? 4 : 3));
+    } else if (/leyenda-escala/.test(c)) out.push({ text: tramosPdf(nodo), fontSize: 9, margin: [0, 0, 0, 5], alignment: "justify" });
     else if (nodo.tagName === "OL") out.push({ margin: [0, 2, 0, 0], stack: [...nodo.children].map((li) => ({ text: tramosPdf(li), fontSize: 8.5, lineHeight: 1.2 })) });
     else if (/leyenda-oa/.test(c)) [...nodo.children].forEach(ver);
-    else if (/oa-titulo/.test(c)) titulo({ text: tramosPdf(nodo, { color: AZUL_PDF }), fontSize: 9.2, margin: [0, 3, 0, 1] });
-    else if (/oa-texto/.test(c)) out.push({ text: texto(nodo), fontSize: 8.5, alignment: "justify", color: "#33454f", margin: [0, 0, 0, 2] });
-    else if (/oa-objeval/.test(c)) out.push({ text: tramosPdf(nodo), fontSize: 8.5, alignment: "justify", margin: [0, 0, 0, 3] });
+    else if (/oa-titulo/.test(c)) titulo(JP2F.seccion(0, tramosPdf(nodo), JP2F.tono(C, numOA++), 10, nivel > 2 ? [0, 1, 0, 1] : [0, 4, 0, 2]));
+    else if (/oa-texto/.test(c)) out.push({ text: texto(nodo), fontSize: 9, alignment: "justify", color: "#33454f", margin: [0, 0, 0, nivel > 2 ? 0.5 : 2] });
+    else if (/oa-objeval/.test(c)) out.push({ text: tramosPdf(nodo), fontSize: 9, alignment: "justify", margin: [0, 0, 0, 3] });
     else if (/rejilla-ind/.test(c)) {
-      const items = [...nodo.children], total = zona.querySelectorAll(".caja-ind").length, k = columnasDeCajas(), fs = total <= 12 ? 8.3 : total <= 20 ? 7.8 : 7.3, filas = [];
+      const items = [...nodo.children], total = zona.querySelectorAll(".caja-ind").length, k = columnasDeCajas(), fs = total <= 12 ? 8.8 : total <= 20 ? 8.2 : 7.6, filas = [];
       for (let i = 0; i < items.length; i += k) { const f = items.slice(i, i + k).map((x) => ({ text: tramosPdf(x), fontSize: fs, lineHeight: 1.05 })); while (f.length < k) f.push({ text: " ", border: [false, false, false, false] }); filas.push(f); }
-      out.push({ margin: [0, 0, 0, 5], table: { widths: Array(k).fill((util - 0.5) / k - 8.5), body: filas, dontBreakRows: true }, layout: caja(4, 2) });
+      out.push({ margin: [0, 0, 0, nivel > 2 ? 2 : 5], table: { widths: Array(k).fill((util - 0.6) / k - 8.6), body: filas, dontBreakRows: true }, layout: caja(4, 2) });
     } else if (/nota-dua/.test(c)) out.push(nota(nodo, "#a86c00", "#f9f5ec"));
-    else if (/nota-med/.test(c)) out.push(nota(nodo, "#175f85", "#eef4f8"));
-    else if (/obs-informe/.test(c)) out.push(nota(nodo, LINEA_PDF, "#f4f8fa"));
-    else if (/rot-informe/.test(c)) titulo({ text: texto(nodo), fontSize: 11, bold: true, color: AZUL_PDF, margin: [0, 6, 0, 4] }, nodo.nextElementSibling);
-    else if (/eval-titulo/.test(c)) titulo({ text: tramosPdf(nodo), fontSize: 9.3, margin: [0, 5, 0, 3] }, nodo.nextElementSibling);
+    else if (/nota-med/.test(c)) out.push(nota(nodo, C.k, C.l));
+    else if (/obs-informe/.test(c)) out.push(nota(nodo, "#8fa3b0", "#f4f8fa"));
+    else if (/rot-informe/.test(c)) titulo(JP2F.seccion(++numSec, texto(nodo), C, 12, [0, 6, 0, 4]), nodo.nextElementSibling);
+    else if (/eval-titulo/.test(c)) titulo(JP2F.seccion(0, tramosPdf(nodo), C, 10, [0, 6, 0, 3]), nodo.nextElementSibling);
     else if (/tabla-leyenda/.test(c)) {
       // Un cuadro con bordes y encabezado, como la ficha del curso: en lista
       // suelta las fechas no quedaban alineadas de una fila a otra.
       const filasL = [...nodo.querySelectorAll("tr")];
       out.push({ margin: [0, 0, 0, 7],
-        layout: { hLineWidth: () => 0.7, vLineWidth: () => 0.7,
+        layout: { hLineWidth: () => 0.6, vLineWidth: () => 0.6,
                   hLineColor: () => LINEA_PDF, vLineColor: () => LINEA_PDF,
                   paddingTop: () => 2.5, paddingBottom: () => 2.5 },
         table: { headerRows: 1,
-          widths: filasL[0].children.length === 4 ? [16, "auto", 54, "*"] : [16, "*", 54],
+          widths: filasL[0].children.length === 4 ? [18, "auto", 62, "*"] : [18, "*", 62],
           body: filasL.map((tr, f) => [...tr.children].map((x, k) => ({
-            text: tramosPdf(x), fontSize: 8.5,
+            text: tramosPdf(x), fontSize: 9.4,
             bold: f === 0 || k === 1,
-            color: f === 0 ? "#3a4a54" : "#111",
-            fillColor: f === 0 ? "#e4f0f8" : undefined,
+            color: f === 0 ? "#fff" : "#111",
+            fillColor: f === 0 ? C.o : undefined,
             alignment: k === 0 ? "center" : "left" }))) } });
     }
     else if (nodo.tagName === "IMG") {
@@ -6976,7 +6986,7 @@ function piezasPdf(zona, util, regla, nivel) {
       if (nodo.getAttribute("src")) out.push({ image: nodo.getAttribute("src"), width: Math.min(util, w), margin: [0, 2, 0, 10] });
     }
     else if (nodo.tagName === "TABLE") out.push(tabla(nodo));
-    else if (texto(nodo)) out.push({ text: tramosPdf(nodo), fontSize: 9, color: "#46596a", alignment: /center/.test(nodo.getAttribute("style") || "") ? "center" : "left", margin: [0, -3, 0, 8] });
+    else if (texto(nodo)) out.push({ text: tramosPdf(nodo), fontSize: 9.5, color: "#46596a", alignment: /center/.test(nodo.getAttribute("style") || "") ? "center" : "left", margin: [0, 0, 0, 8] });
   };
   [...copia.children].forEach(ver);
   return out;
@@ -6994,10 +7004,9 @@ async function armarPdfDelInforme(zona) {
     setTimeout(() => falla(new Error("la hoja tardó demasiado en armarse")), 45000);
     try {
       pdfMake.createPdf({
-        pageSize: { width: W, height: H }, pageMargins: [M, 92, M, 38], images: { escudo }, defaultStyle: { fontSize: 9 }, content: piezasPdf(zona, util, regla, nivel),
-        header: (p, t) => { hojas = t; return { margin: [M, 18, M, 0], stack: [{ columnGap: 6, columns: [{ image: "escudo", fit: [56, 56], width: 47 },
-          { width: "*", margin: [4, Math.max(0, (56 - lineas.length * 10.13) / 2), 0, 0], stack: lineas.map((x) => ({ text: x, fontSize: 8, lineHeight: 1.08 })) }, { width: 90, alignment: "right", color: "#555", stack: derecha.map((x) => ({ text: x, fontSize: 8, lineHeight: 1.08 })) }] },
-          { canvas: [{ type: "line", x1: 0, y1: 0, x2: util, y2: 0, lineWidth: 0.6, lineColor: "#c9d6df" }], margin: [0, 6, 0, 0] }] }; },
+        pageSize: { width: W, height: H }, pageMargins: [M, 96, M, 38], images: { escudo }, defaultStyle: { fontSize: 9 }, content: piezasPdf(zona, util, regla, nivel),
+        header: (p, t) => { hojas = t; return { margin: [M, 14, M, 0], stack: [JP2F.marco(COLOR_EF, W, H), { columnGap: 6, columns: [{ image: "escudo", fit: [56, 56], width: 47 },
+          { width: "*", margin: [4, Math.max(0, (56 - lineas.length * 11.2) / 2), 0, 0], stack: lineas.map((x) => ({ text: x, fontSize: 8, lineHeight: 1.08 })) }, { width: 90, alignment: "right", color: COLOR_EF.k, bold: true, stack: derecha.map((x) => ({ text: x, fontSize: 8, lineHeight: 1.08 })) }] }] }; },
         footer: (p, t) => (t > 1 ? { text: `${p} / ${t}`, fontSize: 8, color: "#8a99a3", alignment: "right", margin: [M, 10, M, 0] } : null),
         /* un título nunca queda solo al final, ni una tabla chica partida */
         pageBreakBefore: (n) => { const m = /^sec(\d+)-/.exec(n.id || ""), q = n.startPosition || {}; return !!m && q.verticalRatio > 0.05 && (1 - q.verticalRatio) * q.pageInnerHeight < 24 + m[1] * 17; },
@@ -7006,7 +7015,7 @@ async function armarPdfDelInforme(zona) {
     } catch (e) { falla(e); }
   });
   let mejor = await armar(0);
-  for (let k = 1; k < 4 && mejor.hojas > 1 && mejor.hojas < 9; k++) { const x = await armar(k); if (x.hojas < mejor.hojas) { mejor = x; break; } }
+  for (let k = 1; k < 5 && mejor.hojas > 1 && mejor.hojas < 9; k++) { const x = await armar(k); if (x.hojas < mejor.hojas) { mejor = x; break; } }
   return new Blob([mejor.b], { type: "application/pdf" });
 }
 
@@ -11085,6 +11094,7 @@ document.addEventListener("click", async (evt) => {
   if (a === "notas-curso") { cerrarModal(); imprimirNotasCurso(); return; }
   if (a === "comparar-cursos") { compararEntreCursos(); return; }
   if (a === "pdf-indicadores") { imprimirIndicadores(+btn.dataset.i); return; }
+  if (/^word/.test(a)) await formatoDocumentos().catch(() => {});
   if (a === "word-indicadores") { exportarWordIndicadores(+btn.dataset.i); return; }
   if (a === "word") { cerrarModal(); exportarWord(); return; }
   if (a === "excel") { cerrarModal(); await exportarExcel(); return; }
@@ -11723,7 +11733,7 @@ function graficoAvancePNG(anchoPt, altoPt) {
   const yDe = (v) => y1 - ((v - 2) / 5) * (y1 - y0);
   const xDe = (k) => (orden.length <= 1 ? (x0 + x1) / 2 : x0 + (k / (orden.length - 1)) * (x1 - x0));
   g.textBaseline = "middle";
-  g.font = `${8 * E}px Arial, Helvetica, sans-serif`;
+  g.font = `${8 * E}px Nun, Arial, Helvetica, sans-serif`;
   [7, 6, 5, 4, 3, 2].forEach((v) => {
     g.strokeStyle = v === 4 ? "#c7a24a" : "#e0e7ee";
     g.lineWidth = (v === 4 ? 1.4 : 1) * E;
@@ -11733,7 +11743,7 @@ function graficoAvancePNG(anchoPt, altoPt) {
     g.fillStyle = "#5e6b7a"; g.textAlign = "right";
     g.fillText(num1(v), x0 - 10 * E, yDe(v));
   });
-  g.strokeStyle = "#1668b3"; g.lineWidth = 2.4 * E;
+  g.strokeStyle = "#0b7a75"; g.lineWidth = 2.4 * E;
   g.lineJoin = "round"; g.lineCap = "round";
   g.beginPath();
   let primero = true;
@@ -11746,12 +11756,12 @@ function graficoAvancePNG(anchoPt, altoPt) {
   promedio.forEach((v, k) => {
     if (v === null) return;
     const x = xDe(k), y = yDe(v);
-    g.fillStyle = "#fff"; g.strokeStyle = "#1668b3"; g.lineWidth = 2.2 * E;
+    g.fillStyle = "#fff"; g.strokeStyle = "#0b7a75"; g.lineWidth = 2.2 * E;
     g.beginPath(); g.arc(x, y, 3.6 * E, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.font = `bold ${8 * E}px Arial, Helvetica, sans-serif`;
-    g.fillStyle = "#0f4c81"; g.textAlign = "center";
+    g.font = `bold ${8 * E}px Nun, Arial, Helvetica, sans-serif`;
+    g.fillStyle = "#07524f"; g.textAlign = "center";
     g.fillText(num1(v), x, v > 6.4 ? y + 13 * E : y - 12 * E);
-    g.font = `${8 * E}px Arial, Helvetica, sans-serif`;
+    g.font = `${8 * E}px Nun, Arial, Helvetica, sans-serif`;
     g.fillStyle = "#5e6b7a";
     g.fillText(String(k + 1), x, y1 + 11 * E);
   });
@@ -12261,7 +12271,7 @@ function exportarWordIndicadores(i) {
     est ? "—" : num1(r.nota)]);
 
   const partes = [
-    wParrafo(`Informe individual · ${nom}`, { negrita: true, tam: 30, espacio: 160, titulo: true }),
+    wBanda(`Informe individual · ${nom}`, anchoTotal),
     // Misma ficha de seis columnas que el consolidado.
     wFicha([
       [["Curso", curso.nombre],
@@ -12274,9 +12284,8 @@ function exportarWordIndicadores(i) {
        ["Logro", est ? (est === 1 ? "Ausente" : "Justificado")
          : `${r.total ? Math.round((r.puntaje / r.total) * 100) : 0}%`]],
     ], anchoTotal),
-    wParrafo("", { espacio: 80 }),
-    wTabla(cab, cuerpo, anchos),
-    wParrafo(`${nombreDocente() || ""}${nombreDocente() ? " · " : ""}Generado el ${fechaLarga(hoy())}`, { tam: 14, espacio: 0 }),
+    wTabla(cab, cuerpo, anchos, { titulo: "Logro por indicador", cierre: true }),
+    wParrafo(`${nombreDocente() || ""}${nombreDocente() ? " · " : ""}Generado el ${fechaLarga(hoy())}`, { tam: 16, espacio: 0 }),
   ];
 
   const limpio = (t) => String(t).replace(/[\\/*?:[\]]/g, "").trim();
@@ -12436,29 +12445,44 @@ const xesc = (s) => String(s == null ? "" : s)
 
 const MM_TW = 56.6929;      // un milímetro en twips
 
-function wParrafo(texto, { negrita, tam = 18, espacio = 60, titulo } = {}) {
-  return `<w:p><w:pPr><w:spacing w:after="${espacio}"/>${titulo ? '<w:jc w:val="center"/>' : ""}</w:pPr>` +
-    `<w:r><w:rPr>${negrita ? "<w:b/>" : ""}${titulo ? '<w:color w:val="0F3A52"/>' : ""}<w:sz w:val="${tam}"/></w:rPr>` +
-    `<w:t xml:space="preserve">${xesc(texto)}</w:t></w:r></w:p>`;
+/* Piezas con color: las mismas del PDF y de Fichas JP2 */
+const HEX_EF = { k: "0B7A75", o: "07524F", l: "DEF3F1" };
+const SIN_BORDES = `<w:tcBorders>${["top", "left", "bottom", "right"].map((b) => `<w:${b} w:val="nil"/>`).join("")}</w:tcBorders>`;
+const wTexto = (t, { negrita, tam = 20, color } = {}) => `<w:r><w:rPr>${negrita ? "<w:b/>" : ""}${color ? `<w:color w:val="${color}"/>` : ""}<w:sz w:val="${tam}"/></w:rPr><w:t xml:space="preserve">${xesc(t)}</w:t></w:r>`;
+const wLinea = (runs, { jc, junto } = {}) => `<w:p><w:pPr>${junto ? "<w:keepNext/>" : ""}<w:spacing w:before="0" w:after="0"/>${jc ? `<w:jc w:val="${jc}"/>` : ""}</w:pPr>${runs}</w:p>`;
+const wAire = (n, junto) => `<w:p><w:pPr>${junto ? "<w:keepNext/>" : ""}<w:spacing w:before="0" w:after="0" w:line="${n}" w:lineRule="exact"/></w:pPr></w:p>`;
+const wCaja = (ancho, fondo, dentro, { tramos = 1, bordes = SIN_BORDES } = {}) => `<w:tc><w:tcPr><w:tcW w:w="${Math.round(ancho)}" w:type="dxa"/>${tramos > 1 ? `<w:gridSpan w:val="${tramos}"/>` : ""}${bordes}<w:shd w:val="clear" w:color="auto" w:fill="${fondo}"/><w:tcMar><w:top w:w="60" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>${dentro}</w:tc>`;
+const wCuadro = (anchos, filas, bordes = "") => `<w:tbl><w:tblPr><w:tblW w:w="${Math.round(anchos.reduce((a, b) => a + b, 0))}" w:type="dxa"/>${bordes}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="20" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:bottom w:w="20" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${anchos.map((a) => `<w:gridCol w:w="${Math.round(a)}"/>`).join("")}</w:tblGrid>${filas}</w:tbl>`;
+const wFila = (celdas, cab) => `<w:tr><w:trPr><w:cantSplit/>${cab ? "<w:tblHeader/>" : ""}</w:trPr>${celdas}</w:tr>`;
+const bordesSuaves = () => `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map((b) => `<w:${b} w:val="single" w:sz="4" w:space="0" w:color="CFDAE2"/>`).join("")}</w:tblBorders>`;
+/* Banda del título: lo que va antes del primer « · » en grande y el resto debajo */
+function wBanda(titulo, ancho) {
+  const [a, ...b] = String(titulo).split(" · ");
+  return wCuadro([ancho], wFila(wCaja(ancho, HEX_EF.o, wLinea(wTexto(a, { negrita: true, tam: 34, color: "FFFFFF" }), { jc: "center" }) + wLinea(wTexto(b.join(" · ") || "Educación Física y Salud", { color: HEX_EF.l }), { jc: "center" })))) + wAire(120);
+}
+/* Título de un criterio (OA), con su propio color, y notas al pie sobre fondo claro */
+const wRotulo = (t, ancho, C) => wCuadro([ancho], wFila(wCaja(ancho, C.l, wLinea(wTexto(t, { negrita: true, color: C.o }), { junto: true }), { bordes: `<w:tcBorders><w:left w:val="single" w:sz="36" w:space="0" w:color="${C.k}"/></w:tcBorders>` })));
+const wAviso = (rotulo, t, ancho, k, l) => wCuadro([ancho], wFila(wCaja(ancho, l, wLinea(wTexto(rotulo + " ", { negrita: true, tam: 18 }) + wTexto(t, { tam: 18 }), { jc: "both" }), { bordes: `<w:tcBorders><w:left w:val="single" w:sz="36" w:space="0" w:color="${k}"/></w:tcBorders>` }))) + wAire(100);
+
+function wParrafo(texto, { negrita, tam = 20, espacio = 60, justo } = {}) {
+  return `<w:p><w:pPr><w:spacing w:after="${espacio}"/>${justo ? '<w:jc w:val="both"/>' : ""}</w:pPr>${wTexto(texto, { negrita, tam })}</w:p>`;
 }
 
-function wCelda(texto, ancho, { negrita, tam = 15, izq } = {}) {
-  return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(ancho)}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>` +
-    `<w:p><w:pPr><w:jc w:val="${izq ? "left" : "center"}"/><w:spacing w:after="0"/></w:pPr>` +
-    `<w:r><w:rPr>${negrita ? "<w:b/>" : ""}<w:sz w:val="${tam}"/></w:rPr>` +
-    `<w:t xml:space="preserve">${xesc(texto)}</w:t></w:r></w:p></w:tc>`;
+function wCelda(texto, ancho, { negrita, tam = 20, izq, color, fondo, junto } = {}) {
+  return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(ancho)}" w:type="dxa"/>${fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${fondo}"/>` : ""}${ancho < 480 ? '<w:tcMar><w:left w:w="10" w:type="dxa"/><w:right w:w="10" w:type="dxa"/></w:tcMar>' : ""}<w:vAlign w:val="center"/></w:tcPr>`
+    + wLinea(wTexto(texto, { negrita, tam, color }), { jc: izq ? "left" : "center", junto }) + "</w:tc>";
 }
 
-/* tblHeader repite el encabezado en cada hoja: eso Word sí lo respeta. */
-function wTabla(cab, filas, anchos) {
-  const bordes = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"]
-    .map((b) => `<w:${b} w:val="single" w:sz="4" w:color="999999"/>`).join("")}</w:tblBorders>`;
-  const grid = `<w:tblGrid>${anchos.map((a) => `<w:gridCol w:w="${Math.round(a)}"/>`).join("")}</w:tblGrid>`;
-  const filaCab = `<w:tr><w:trPr><w:tblHeader/></w:trPr>` +
-    cab.map((v, k) => wCeldaFondo(v, anchos[k], "E4F0F8", { negrita: true, izq: k === 1 })).join("") + "</w:tr>";
-  const cuerpo = filas.map((f) =>
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${f.map((v, k) => wCelda(v, anchos[k], { izq: k === 1 })).join("")}</w:tr>`).join("");
-  return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/>${bordes}</w:tblPr>${grid}${filaCab}${cuerpo}</w:tbl>`;
+/* tblHeader repite el encabezado en cada hoja: eso Word sí lo respeta. El título de la
+   sección es la primera fila de su cuadro, así nunca queda solo al final de una hoja.
+   izq: columnas de texto; ultima: destaca la última columna; cierre: destaca la última fila. */
+function wTabla(cab, filas, anchos, { titulo, tam = 20, izq = [1], ultima, cierre } = {}) {
+  const n = cab.length, total = anchos.reduce((a, b) => a + b, 0);
+  const filaTit = titulo ? wFila(wCaja(total, HEX_EF.l, wLinea(wTexto(titulo, { negrita: true, tam: 24, color: HEX_EF.o }), { junto: true }), { tramos: n }), true) : "";
+  const filaCab = wFila(cab.map((v, k) => wCelda(v, anchos[k], { negrita: true, tam, izq: izq.includes(k), color: "FFFFFF", fondo: HEX_EF.o, junto: true })).join(""), true);
+  const cuerpo = filas.map((f, i) => { const fin = cierre && i === filas.length - 1;
+    return wFila(f.map((v, k) => { const d = fin || (ultima && k === n - 1); return wCelda(v, anchos[k], { tam, izq: izq.includes(k), negrita: d, color: d ? HEX_EF.o : "", fondo: d ? HEX_EF.l : "" }); }).join("")); }).join("");
+  return wCuadro(anchos, filaTit + filaCab + cuerpo, bordesSuaves()) + wAire(200);
 }
 
 /* Convierte el escudo (data:image/png;base64,...) en bytes para el ZIP. */
@@ -12491,70 +12515,41 @@ function wImagen(anchoMm, altoMm, rel, nombre, id) {
     `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
 
-/* Celda con relleno de fondo, para imitar la ficha y el encabezado del PDF. */
-function wCeldaFondo(texto, ancho, fondo, opciones) {
-  const c = wCelda(texto, ancho, opciones);
-  return c.replace("<w:vAlign", `<w:shd w:val="clear" w:fill="${fondo}"/><w:vAlign`);
-}
-
-/* La ficha de datos del PDF: seis columnas parejas, rótulo y dato alternados.
-   Cada fila recibe sus pares [rótulo, valor, tramos]; "tramos" indica cuántas
-   columnas ocupa el valor, para que un texto largo como la unidad se estire
-   en vez de dejar una celda vacía al final. */
+/* La ficha de datos en tarjetas, tres por fila. Cada fila recibe sus pares [rótulo, valor, tramos];
+   "tramos" mayor que uno estira el dato sobre dos tarjetas, para un texto largo como la unidad. */
 function wFicha(filasPares, anchoTotal) {
-  const a = anchoTotal * 0.15, b = anchoTotal * 0.1833;
-  const bordes = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"]
-    .map((x) => `<w:${x} w:val="single" w:sz="4" w:color="999999"/>`).join("")}</w:tblBorders>`;
-  const grid = `<w:tblGrid>${[a, b, a, b, a, b].map((w) => `<w:gridCol w:w="${Math.round(w)}"/>`).join("")}</w:tblGrid>`;
-  const filas = filasPares.map((pares) => "<w:tr>" + pares.map(([r, v, tramos]) => {
-    const n = tramos || 1;
-    const celdaRotulo = wCeldaFondo(r, a, "EEF5FA", { negrita: true, tam: 14, izq: true });
-    const celdaValor = wCeldaIndicador("", v, "", b + a * (n - 1), n);
-    return celdaRotulo + celdaValor;
-  }).join("") + "</w:tr>");
-  return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/>${bordes}</w:tblPr>${grid}${filas.join("")}</w:tbl>`;
+  const w = anchoTotal / 3, blanco = `<w:tcBorders>${["top", "left", "bottom", "right"].map((b) => `<w:${b} w:val="single" w:sz="24" w:space="0" w:color="FFFFFF"/>`).join("")}</w:tcBorders>`;
+  return wCuadro([w, w, w], filasPares.map((pares) => wFila(pares.map(([r, v, tramos]) => { const n = tramos > 1 ? 2 : 1;
+    return wCaja(w * n, HEX_EF.l, wLinea(wTexto(r, { negrita: true, tam: 16, color: HEX_EF.k })) + wLinea(wTexto(v, { negrita: true, color: "1D2B36" })), { tramos: n, bordes: blanco }); }).join(""))).join("")) + wAire(100);
 }
 
-/* Recuadro de indicador: número en negrita, texto normal y puntaje en cursiva,
+/* Recuadro de indicador: número en negrita, texto normal y puntaje suave,
    igual que los recuadros de la leyenda del PDF. */
-function wCeldaIndicador(numero, texto, puntaje, ancho, tramos) {
-  return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(ancho)}" w:type="dxa"/>` +
-    (tramos > 1 ? `<w:gridSpan w:val="${tramos}"/>` : "") +
-    `<w:vAlign w:val="top"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0"/></w:pPr>` +
-    (numero ? `<w:r><w:rPr><w:b/><w:sz w:val="14"/></w:rPr><w:t xml:space="preserve">${xesc(numero)} </w:t></w:r>` : "") +
-    `<w:r><w:rPr><w:sz w:val="14"/></w:rPr><w:t xml:space="preserve">${xesc(texto)}</w:t></w:r>` +
-    (puntaje ? `<w:r><w:rPr><w:i/><w:sz w:val="13"/><w:color w:val="5B7383"/></w:rPr>` +
-      `<w:t xml:space="preserve">  ${xesc(puntaje)}</w:t></w:r>` : "") +
-    `</w:p></w:tc>`;
+function wCeldaIndicador(numero, texto, puntaje, ancho, tramos, color) {
+  return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(ancho)}" w:type="dxa"/>${tramos > 1 ? `<w:gridSpan w:val="${tramos}"/>` : ""}<w:vAlign w:val="top"/></w:tcPr>`
+    + wLinea((numero ? wTexto(numero + " ", { negrita: true, tam: 18, color }) : "") + wTexto(texto, { tam: 18 }) + (puntaje ? wTexto("  " + puntaje, { tam: 16, color: "5B7383" }) : "")) + "</w:tc>";
 }
 
 /* Los indicadores se reparten en rejilla. Si la última fila queda incompleta,
-   sus celdas se ensanchan para ocupar todo el ancho en vez de dejar huecos:
-   con 10 indicadores en 4 columnas, los dos últimos ocupan media hoja cada
-   uno en lugar de quedar apretados a la izquierda. */
-function wRejilla(items, columnas, anchoTotal) {
-  const w = anchoTotal / columnas;
-  const bordes = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"]
-    .map((x) => `<w:${x} w:val="single" w:sz="4" w:color="999999"/>`).join("")}</w:tblBorders>`;
-  const grid = `<w:tblGrid>${new Array(columnas).fill(0).map(() => `<w:gridCol w:w="${Math.round(w)}"/>`).join("")}</w:tblGrid>`;
-  const filas = [];
+   sus celdas se ensanchan para ocupar todo el ancho en vez de dejar huecos. */
+function wRejilla(items, columnas, anchoTotal, color = HEX_EF.k) {
+  const w = anchoTotal / columnas, filas = [];
   for (let i = 0; i < items.length; i += columnas) {
     const tramo = items.slice(i, i + columnas);
-    // Reparto de las columnas de la fila entre las celdas que realmente hay.
     const base = Math.floor(columnas / tramo.length);
     let sobran = columnas - base * tramo.length;
-    const celdas = tramo.map((it) => {
+    filas.push(wFila(tramo.map((it) => {
       const n = base + (sobran-- > 0 ? 1 : 0);
-      return wCeldaIndicador(it.numero, it.texto, it.puntaje, w * n, n);
-    });
-    filas.push("<w:tr>" + celdas.join("") + "</w:tr>");
+      return wCeldaIndicador(it.numero, it.texto, it.puntaje, w * n, n, color);
+    }).join("")));
   }
-  return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/>${bordes}</w:tblPr>${grid}${filas.join("")}</w:tbl>`;
+  return wCuadro(new Array(columnas).fill(w), filas.join(""), bordesSuaves());
 }
 
 /* Arma el .docx: encabezado del colegio en todas las hojas (escudo, cinco líneas y línea divisoria),
    número de hoja abajo a la derecha y el contenido recibido. */
 function paqueteWord(partes, m, derecha, pngCuerpo) {
+  const F = window.JP2F;
   /* pngCuerpo: bytes de un PNG que el cuerpo referencia como rId9 (el
      gráfico del panorama). rId5 es el escudo de la cabecera. */
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
@@ -12563,24 +12558,25 @@ function paqueteWord(partes, m, derecha, pngCuerpo) {
   const medida = (k) => ((escudo[k] << 24) | (escudo[k + 1] << 16) | (escudo[k + 2] << 8) | escudo[k + 3]);
   const alto = 19.7, ancho = escudo ? Math.min(24, (alto * medida(16)) / medida(20)) : 0;      // proporción real del escudo
   const total = Math.round((m.anchoMm - 24) * MM_TW), a = escudo ? Math.round((ancho + 3) * MM_TW) : 0, c = 2200, b = total - a - c;
-  const linea = (t, der) => `<w:p><w:pPr><w:spacing w:after="0" w:line="228" w:lineRule="auto"/>${der ? '<w:jc w:val="right"/>' : ""}</w:pPr><w:r><w:rPr>${der ? '<w:color w:val="555555"/>' : ""}<w:sz w:val="16"/></w:rPr><w:t xml:space="preserve">${xesc(t)}</w:t></w:r></w:p>`;
+  const linea = (t, der) => `<w:p><w:pPr><w:spacing w:after="0" w:line="228" w:lineRule="auto"/>${der ? '<w:jc w:val="right"/>' : ""}</w:pPr><w:r><w:rPr>${der ? `<w:b/><w:color w:val="${HEX_EF.k}"/>` : ""}<w:sz w:val="16"/></w:rPr><w:t xml:space="preserve">${xesc(t)}</w:t></w:r></w:p>`;
   const celda = (w, x) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr>${x}</w:tc>`;
   const cabeza = `${XML}<w:hdr ${NS}><w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${a ? `<w:gridCol w:w="${a}"/>` : ""}<w:gridCol w:w="${b}"/><w:gridCol w:w="${c}"/></w:tblGrid><w:tr>`
     + (escudo ? celda(a, `<w:p><w:pPr><w:spacing w:after="0"/></w:pPr>${wImagen(ancho, alto)}</w:p>`) : "") + celda(b, lineasColegio().map((t) => linea(t)).join("")) + celda(c, linea(fechaCorta(), 1) + linea(derecha, 1))
-    + `</w:tr></w:tbl><w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="C9D6DF"/></w:pBdr><w:spacing w:after="120" w:line="120" w:lineRule="exact"/></w:pPr></w:p></w:hdr>`;
+    + `</w:tr></w:tbl><w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="18" w:space="1" w:color="${HEX_EF.k}"/></w:pBdr><w:spacing w:after="120" w:line="120" w:lineRule="exact"/></w:pPr></w:p></w:hdr>`;
   const campo = (n) => `<w:r><w:rPr><w:color w:val="8A99A3"/><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:color w:val="8A99A3"/><w:sz w:val="16"/></w:rPr><w:instrText xml:space="preserve"> ${n} </w:instrText></w:r><w:r><w:rPr><w:color w:val="8A99A3"/><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>`;
   const pie = `${XML}<w:ftr ${NS}><w:p><w:pPr><w:jc w:val="right"/></w:pPr>${campo("PAGE")}<w:r><w:rPr><w:color w:val="8A99A3"/><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve"> / </w:t></w:r>${campo("NUMPAGES")}</w:p></w:ftr>`;
   const mg = Math.round(12 * MM_TW), sect = `<w:sectPr><w:headerReference w:type="default" r:id="rId6"/><w:footerReference w:type="default" r:id="rId7"/><w:pgSz w:w="${Math.round(m.anchoMm * MM_TW)}" w:h="${Math.round(m.altoMm * MM_TW)}"${m.anchoMm > m.altoMm ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="360" w:footer="300" w:gutter="0"/></w:sectPr>`;
   const relEscudo = escudo ? `<Relationship Id="rId5" Type="${REL}/image" Target="media/escudo.png"/>` : "", RELS = '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
   const piezas = [
-    { nombre: "[Content_Types].xml", texto: `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="${CT}.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${CT}.styles+xml"/><Override PartName="/word/header1.xml" ContentType="${CT}.header+xml"/><Override PartName="/word/footer1.xml" ContentType="${CT}.footer+xml"/></Types>` },
+    { nombre: "[Content_Types].xml", texto: `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>${F ? F.TIPOS + F.TABLA : ""}<Override PartName="/word/document.xml" ContentType="${CT}.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${CT}.styles+xml"/><Override PartName="/word/header1.xml" ContentType="${CT}.header+xml"/><Override PartName="/word/footer1.xml" ContentType="${CT}.footer+xml"/></Types>` },
     { nombre: "_rels/.rels", texto: `${XML}${RELS}<Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>` },
-    { nombre: "word/_rels/document.xml.rels", texto: `${XML}${RELS}<Relationship Id="rId6" Type="${REL}/header" Target="header1.xml"/><Relationship Id="rId7" Type="${REL}/footer" Target="footer1.xml"/><Relationship Id="rId8" Type="${REL}/styles" Target="styles.xml"/>${pngCuerpo ? `<Relationship Id="rId9" Type="${REL}/image" Target="media/grafico.png"/>` : ""}</Relationships>` },
+    { nombre: "word/_rels/document.xml.rels", texto: `${XML}${RELS}<Relationship Id="rId6" Type="${REL}/header" Target="header1.xml"/><Relationship Id="rId7" Type="${REL}/footer" Target="footer1.xml"/><Relationship Id="rId8" Type="${REL}/styles" Target="styles.xml"/>${pngCuerpo ? `<Relationship Id="rId9" Type="${REL}/image" Target="media/grafico.png"/>` : ""}${F ? F.REL : ""}</Relationships>` },
     { nombre: "word/_rels/header1.xml.rels", texto: `${XML}${RELS}${relEscudo}</Relationships>` },
-    { nombre: "word/styles.xml", texto: `${XML}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="18"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>` },
+    { nombre: "word/styles.xml", texto: `${XML}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Nunito" w:hAnsi="Nunito" w:cs="Nunito" w:eastAsia="Nunito"/><w:sz w:val="18"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>` },
     { nombre: "word/header1.xml", texto: cabeza }, { nombre: "word/footer1.xml", texto: pie },
     { nombre: "word/document.xml", texto: `${XML}<w:document ${NS}><w:body>${partes.join("")}${sect}</w:body></w:document>` },
   ];
+  if (F) piezas.push(...F.piezasWord());      // la letra va guardada dentro del Word
   if (escudo) piezas.push({ nombre: "word/media/escudo.png", bin: escudo });
   if (pngCuerpo) piezas.push({ nombre: "word/media/grafico.png", bin: pngCuerpo });
   return armarZip(piezas);
@@ -12613,7 +12609,7 @@ function exportarWordConsolidado() {
     f.prom === null ? "—" : num1(f.prom)]);
 
   const partes = [
-    wParrafo(`Consolidado · ${curso.nombre}`, { negrita: true, tam: 30, espacio: 160, titulo: true }),
+    wBanda(`Consolidado · ${curso.nombre}`, anchoTotal),
     wFicha([
       [["Asignatura", "Educación Física y Salud"],
        ["Evaluaciones", String(evs.length)],
@@ -12622,12 +12618,11 @@ function exportarWordConsolidado() {
        ["Promedio", num1(promCurso)],
        ["Aprobación", `${aprob} de ${proms.length}${proms.length ? ` · ${Math.round((aprob / proms.length) * 100)}%` : ""}`]],
     ], anchoTotal),
-    wParrafo("", { espacio: 60 }),
     // Referencia de qué es cada número de columna.
     wRejilla(evs.map((ev, k) => ({ numero: `${k + 1}`, texto: ev.nombre || `Lista ${k + 1}`,
       puntaje: `${fechaLarga(ev.fecha)} · peso ${pesoDe(ev)}` })), 2, anchoTotal),
-    wParrafo("", { espacio: 60 }),
-    wTabla(cab, cuerpo, anchos),
+    wAire(140),
+    wTabla(cab, cuerpo, anchos, { titulo: "Notas por estudiante", ultima: true, tam: evs.length > 12 ? 16 : evs.length > 8 ? 18 : 20 }),
   ];
 
   /* ---- v306 · El panorama también en el Word ---- */
@@ -12637,27 +12632,23 @@ function exportarWordConsolidado() {
   if (pan.orden.length > 1) {
     const conDelta = pan.alumnos.filter((a) => a.delta !== null).sort((a, b) => a.delta - b.delta);
     const cambio = (x) => (x > 0 ? "+" : "") + num1(x);
-    partes.push(wParrafo("", { espacio: 120 }),
-      wParrafo("Avance del curso", { negrita: true, tam: 24, espacio: 80 }));
-    if (png) partes.push(`<w:p><w:pPr><w:spacing w:after="120"/></w:pPr>${wImagen(anchoGrafMm, anchoGrafMm * 150 / (anchoGrafMm * 2.8346), "rId9", "grafico", 2)}</w:p>`);
+    const altoGraf = anchoGrafMm * 150 / (anchoGrafMm * 2.8346);
+    if (png) partes.push(wCuadro([anchoTotal], wFila(wCaja(anchoTotal, HEX_EF.l, wLinea(wTexto("Avance del curso", { negrita: true, tam: 24, color: HEX_EF.o }), { junto: true })))
+      + wFila(wCaja(anchoTotal, "FFFFFF", wLinea(wImagen(anchoGrafMm - 6, altoGraf * (anchoGrafMm - 6) / anchoGrafMm, "rId9", "grafico", 2), { jc: "center" })))), wAire(120));
     if (conDelta.length) partes.push(wTabla(
       ["N°", "Estudiante", "Primera", "Última", "Cambio"],
       conDelta.map((a) => [String(a.i + 1), a.nom, num1(a.val[0]), num1(a.val[a.val.length - 1]), cambio(a.delta)]),
-      [0.07, 0.48, 0.15, 0.15, 0.15].map((x) => x * anchoTotal)));
+      [0.07, 0.48, 0.15, 0.15, 0.15].map((x) => x * anchoTotal), { titulo: "Cambio de cada estudiante" }));
     if (pan.inds.length) partes.push(
-      wParrafo("", { espacio: 120 }),
-      wParrafo("Lo que más le cuesta al curso", { negrita: true, tam: 24, espacio: 80 }),
       wTabla(["Indicador", "Lista", "Logro"],
         pan.inds.slice(0, 10).map((x) => [x.texto, x.lista + (x.oa ? " · " + x.oa : ""), x.logro + "%"]),
-        [0.52, 0.34, 0.14].map((x) => x * anchoTotal)));
+        [0.52, 0.34, 0.14].map((x) => x * anchoTotal), { titulo: "Lo que más le cuesta al curso", izq: [0, 1] }));
     if (pan.riesgo.length) partes.push(
-      wParrafo("", { espacio: 120 }),
-      wParrafo("Estudiantes en riesgo", { negrita: true, tam: 24, espacio: 80 }),
       wTabla(["N°", "Estudiante", `Listas bajo ${num1(UMBRAL_RIESGO)}`, "Prom."],
         pan.riesgo.map((a) => [String(a.i + 1), a.nom, `${a.bajas} de ${a.val.length}`, num1(a.prom)]),
-        [0.07, 0.48, 0.3, 0.15].map((x) => x * anchoTotal)));
+        [0.07, 0.48, 0.3, 0.15].map((x) => x * anchoTotal), { titulo: "Estudiantes en riesgo" }));
   }
-  partes.push(wParrafo(`${nombreDocente() || ""}${nombreDocente() ? " · " : ""}Generado el ${fechaLarga(hoy())}`, { tam: 14, espacio: 0 }));
+  partes.push(wParrafo(`${nombreDocente() || ""}${nombreDocente() ? " · " : ""}Generado el ${fechaLarga(hoy())}`, { tam: 16, espacio: 0 }));
 
   const limpio = (t) => String(t).replace(/[\\/*?:[\]]/g, "").trim();
   descargar(`Consolidado-${limpio(curso.label)}.docx`, paqueteWord(partes, m, curso.nombre, png),
@@ -12693,19 +12684,21 @@ function exportarWord() {
   const e = estadisticas(ev);
 
   const anchoTotal = (m.anchoMm - 24) * MM_TW;
-  const fijos = [0.04, 0.17, 0.05];
+  const muchas = nMarcas > 12;                // con muchas marcas, el resto cede espacio para que "NL" quepa en su columna
+  const fijos = muchas ? [0.03, 0.18, 0.03] : [0.035, m.anchoMm > m.altoMm ? 0.23 : 0.28, 0.035];
   // El % necesita su espacio: con 0,05 "100 %" se partía en dos líneas y
   // duplicaba el alto de cada fila.
-  const cola = [0.055, 0.07, 0.055, 0.13];
+  const cola = muchas ? [0.045, 0.05, 0.04, nMarcas > 24 ? 0.08 : 0.12] : m.anchoMm > m.altoMm ? [0.055, 0.055, 0.05, 0.16] : [0.075, 0.07, 0.065, 0.15];
   const usado = [...fijos, ...cola].reduce((a, b) => a + b, 0);
   const porMarca = Math.max(0.02, (1 - usado) / Math.max(1, nMarcas));
-  const anchos = [...fijos, ...new Array(nMarcas).fill(porMarca), ...cola].map((p) => p * anchoTotal);
+  const suma = usado + porMarca * nMarcas;
+  const anchos = [...fijos, ...new Array(nMarcas).fill(porMarca), ...cola].map((p) => p / suma * anchoTotal);
 
   /* Mismo orden que la hoja de impresión: membrete, título, ficha, leyenda de
      indicadores, notas al pie y por último la planilla. */
   const partes = [];
 
-  partes.push(wParrafo(ev.nombre || "Lista", { negrita: true, tam: 30, espacio: 160, titulo: true }));
+  partes.push(wBanda(ev.nombre || "Lista", anchoTotal));
 
   partes.push(wFicha([
     [["Curso", curso.nombre],
@@ -12719,20 +12712,19 @@ function exportarWord() {
      ["Promedio", `${num1(e.prom)} · de 2,0 a 7,0`]],
   ], anchoTotal));
 
-  partes.push(wParrafo("", { espacio: 80 }));
-
   ev.criterios.forEach((c, j) => {
-    partes.push(wParrafo(`${c.oa || "Criterio " + (j + 1)} · ${EJES[c.eje] || "criterio propio"}`, { negrita: true, tam: 16, espacio: 20 }));
-    partes.push(wParrafo(c.texto || "—", { tam: 15, espacio: 20 }));
-    if (c.objEval) partes.push(wParrafo(`Objetivo de evaluación: ${c.objEval}`, { tam: 15, espacio: 20 }));
+    const T = window.JP2F ? JP2F.tono(COLOR_EF, j) : COLOR_EF, color = { k: T.k.slice(1), o: T.o.slice(1), l: T.l.slice(1) };
+    partes.push(wRotulo(`${c.oa || "Criterio " + (j + 1)} · ${EJES[c.eje] || "criterio propio"}`, anchoTotal, color));
+    partes.push(wParrafo(c.texto || "—", { tam: 18, espacio: 30, justo: true }));
+    if (c.objEval) partes.push(`<w:p><w:pPr><w:spacing w:after="30"/><w:jc w:val="both"/></w:pPr>${wTexto("Objetivo de evaluación: ", { negrita: true, tam: 18 })}${wTexto(c.objEval, { tam: 18 })}</w:p>`);
     /* Rejilla de dos columnas: las filas crecen según los indicadores y
        la última se reparte el ancho entre las celdas que le queden. */
     partes.push(wRejilla(c.indicadores.map((ind, q) => ({
       numero: `${j + 1}.${q + 1}`,
       texto: ind.texto || "sin redactar",
-      puntaje: esEscala(ev) ? `1–${nNiveles(ev)}` : `${ind.pts} pts`,
-    })), 2, anchoTotal));
-    partes.push(wParrafo("", { espacio: 60 }));
+      puntaje: esEscala(ev) ? `1\u00a0a\u00a0${nNiveles(ev)}` : `${ind.pts}\u00a0pts`,
+    })), m.anchoMm > m.altoMm ? 3 : 2, anchoTotal, color.k));
+    partes.push(wAire(120));
   });
 
   const conAde = S.datos.roster.map((n, i) => {
@@ -12741,17 +12733,16 @@ function exportarWord() {
     const a = adeDeLista(ev, i);
     return a.length ? `${n || "N° " + (i + 1)}: ${a.join("; ")}` : null;
   }).filter(Boolean);
-  if (conAde.length) partes.push(wParrafo(`* Adecuaciones curriculares · Decreto 83/2015. ${conAde.join(" — ")}`, { tam: 14, espacio: 30 }));
+  if (conAde.length) partes.push(wAviso("* Adecuaciones curriculares · Decreto 83/2015.", conAde.join(" — "), anchoTotal, "A86C00", "F9F5EC"));
 
   const conMed = S.datos.roster.map((n, i) => {
     const a = ev.medidas && ev.medidas[i] ? ev.medidas[i] : [];
     return a.length ? `${n || "N° " + (i + 1)}: ${a.join("; ")}` : null;
   }).filter(Boolean);
-  if (conMed.length) partes.push(wParrafo(`Medidas remediales aplicadas. ${conMed.join(" — ")}`, { tam: 14, espacio: 30 }));
+  if (conMed.length) partes.push(wAviso("Medidas remediales aplicadas.", conMed.join(" — "), anchoTotal, HEX_EF.k, HEX_EF.l));
 
-  partes.push(wParrafo(`${ev.nombre} · ${curso.nombre} · ${fechaLarga(ev.fecha)}`, { negrita: true, tam: 16, espacio: 40 }));
-  partes.push(wTabla(cab, filas, anchos));
-  partes.push(wParrafo(`${nombreDocente() || ""}${nombreDocente() ? " · " : ""}Generado el ${fechaLarga(hoy())}`, { tam: 14, espacio: 0 }));
+  partes.push(wTabla(cab, filas, anchos, { titulo: `${ev.nombre} · ${curso.nombre} · ${fechaLarga(ev.fecha)}`, izq: [1, cab.length - 1], tam: nMarcas > 20 ? 14 : nMarcas > 12 ? 16 : 18 }));
+  partes.push(wParrafo(`${nombreDocente() || ""}${nombreDocente() ? " · " : ""}Generado el ${fechaLarga(hoy())}`, { tam: 16, espacio: 0 }));
 
   const limpio = (t) => String(t).replace(/[\\/*?:[\]]/g, "").trim();
   descargar(`${limpio(curso.label)}-${limpio(ev.nombre) || "lista"}.docx`, paqueteWord(partes, m, curso.nombre),
